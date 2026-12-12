@@ -1,6 +1,6 @@
 ﻿# RAG Personal Assistant
 
-**Current focus | MVP 1 — Personal AI Research Assistant (local embeddings implemented)**
+**Current focus | MVP 1 — Personal AI Research Assistant (semantic search implemented)**
 
 Ask questions across personal PDFs and check each answer against the original page. The first version will run locally and show the supporting passage, filename and page number. When the documents lack evidence, the assistant should say so.
 
@@ -14,7 +14,7 @@ Ask questions across personal PDFs and check each answer against the original pa
 
 ## Run locally
 
-Phase 3 automatically indexes new uploads. For earlier uploads, click **Index document**. The library shows how many chunks were saved. Semantic search and AI answers are planned.
+Phase 4 ranks passages across indexed documents or a single selected file. Upload `sample.txt` and search for **Which tools does Mira use?** Each result shows the source, page and cosine similarity. For older files, select **Index document** first. Generated answers are planned for Phase 5.
 
 Tested on Windows with Python 3.14 and Node.js 24. From the project root, start the API in PowerShell.
 
@@ -42,6 +42,10 @@ Open [the local workspace](http://127.0.0.1:5173). Drop `sample.txt` into the li
 
 Run the model download once with internet access and curl. The pinned MiniLM tokenizer and ONNX weights stay under Git-ignored `data/minilm/`. ONNX Runtime runs on the CPU. Each page is split into windows of up to 200 content tokens with 20 tokens of overlap. SQLite stores the passage, page number, model version and normalized 384-dimensional vector. Deleting a document removes its chunks. Large uploads may take time because indexing runs during upload.
 
+## Semantic search
+
+`POST /api/search` accepts a query (up to 200 tokens and 1,000 characters), an optional `document_id` and `top_k` (1–10, default 4). NumPy computes exact cosine similarity over normalized vectors from SQLite. Scores rank passages and do not measure answer confidence. Search scans every eligible vector, so latency grows with collection size.
+
 ## Planned MVP 1 architecture
 
 ```mermaid
@@ -51,7 +55,7 @@ flowchart TD
         B --> C[Split into passages with file and page metadata]
         C --> D[Embed passages]
     end
-    D --> E[(ChromaDB: vectors, text and metadata)]
+    D --> E[(SQLite: vectors, text and metadata)]
     subgraph Question answering
         F[Question via React and FastAPI] --> G[Embed question]
         G --> H[Search for similar passages]
@@ -63,7 +67,7 @@ flowchart TD
     F --> I
 ```
 
-**Proposed stack** — Python, FastAPI, React, TypeScript, Tailwind CSS, PyPDF, MiniLM via ONNX Runtime, SQLite, ChromaDB and Ollama.
+**Proposed stack** — Python, FastAPI, React, TypeScript, Tailwind CSS, PyPDF, MiniLM via ONNX Runtime, SQLite and Ollama.
 
 ## Design decisions
 

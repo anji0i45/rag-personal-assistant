@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from 'react'
+﻿import Search from './Search'
+import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './style.css'
 
@@ -81,6 +82,7 @@ function Workspace() {
       </header>
       <h1 className="mt-12 font-serif text-5xl tracking-tight">Document library</h1>
       <p className="mt-3 text-stone-600">Upload files to extract text and create local embeddings. Files stay on this computer.</p>
+      <Search key={docs.map(d => d.id + d.chunk_count).join()} documents={docs} disabled={!!busy} />
       <input hidden multiple ref={input} type="file" accept=".pdf,.txt" onChange={e => {
         upload(Array.from(e.target.files ?? []))
         e.target.value = ''
