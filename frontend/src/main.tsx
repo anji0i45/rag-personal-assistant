@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './style.css'
 
-type DocumentInfo = { id: string; name: string; size: number; page_count: number }
+type DocumentInfo = { id: string; name: string; size: number; page_count: number; chunk_count: number }
 type Page = { page: number; text: string }
 
 async function send(path: string, options?: RequestInit) {
@@ -52,7 +52,7 @@ function Workspace() {
 
   function upload(files: File[]) {
     if (!files.length) return
-    void run('Extracting text…', async () => {
+    void run('Extracting text and creating local embeddings…', async () => {
       const failures: string[] = []
       for (const file of files) {
         if (!/\.(pdf|txt)$/i.test(file.name) || file.size > 10 * 1024 * 1024) {
@@ -64,6 +64,7 @@ function Workspace() {
         try {
           const saved = await request<DocumentInfo>('', { method: 'POST', body })
           setDocs(list => [saved, ...list])
+          if (!saved.chunk_count) failures.push(file.name + ': Saved without embeddings. Retry with Index document.')
         } catch (e) {
           failures.push(file.name + ': ' + (e instanceof Error ? e.message : 'Upload failed'))
         }
@@ -79,7 +80,7 @@ function Workspace() {
         <button disabled={!!busy} onClick={refresh} className="text-sm text-teal-900 underline underline-offset-4">Refresh library</button>
       </header>
       <h1 className="mt-12 font-serif text-5xl tracking-tight">Document library</h1>
-      <p className="mt-3 text-stone-600">Upload files to extract and review their text. Files stay on this computer.</p>
+      <p className="mt-3 text-stone-600">Upload files to extract text and create local embeddings. Files stay on this computer.</p>
       <input hidden multiple ref={input} type="file" accept=".pdf,.txt" onChange={e => {
         upload(Array.from(e.target.files ?? []))
         e.target.value = ''
@@ -102,6 +103,17 @@ function Workspace() {
             <h3 className="font-medium wrap-anywhere">{doc.name}</h3>
             <p className="text-sm text-stone-500">{doc.page_count} {doc.page_count === 1 ? 'page' : 'pages'} · {Math.ceil(doc.size / 1024)} KB</p>
           </div>
+          {doc.chunk_count > 0 ? (
+            <span className="rounded-full bg-teal-50 px-3 py-1 text-sm text-teal-900">
+              {doc.chunk_count} {doc.chunk_count === 1 ? 'chunk' : 'chunks'} indexed
+            </span>
+          ) : (
+            <button disabled={!!busy} className="rounded-lg bg-teal-900 px-3 py-2 text-white"
+              onClick={() => run('Creating local embeddings…', async () => {
+                const result = await request<{chunk_count: number}>('/' + doc.id + '/index', {method: 'POST'})
+                setDocs(list => list.map(item => item.id === doc.id ? {...item, ...result} : item))
+              })}>Index document</button>
+          )}
           <button disabled={!!busy} aria-expanded={preview?.id === doc.id} className="text-teal-900 underline underline-offset-4" onClick={() => {
             if (preview?.id === doc.id) setPreview(undefined)
             else void run('Loading text…', async () => setPreview({id: doc.id, pages: await request<Page[]>('/' + doc.id)}))

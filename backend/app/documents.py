@@ -1,4 +1,4 @@
-import hashlib
+﻿import hashlib
 import io
 import json
 import sqlite3
@@ -7,6 +7,8 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, UploadFile
 from pypdf import PdfReader
+
+from .embeddings import INDEX_LOCK, MODEL, embed
 
 router = APIRouter(prefix="/api/documents")
 DATABASE = Path(__file__).resolve().parents[2] / "data/uploads/documents.sqlite3"
@@ -22,6 +24,13 @@ def database():
         db.execute("""CREATE TABLE IF NOT EXISTS documents (
             id TEXT PRIMARY KEY, name TEXT, size INTEGER,
             page_count INTEGER, pages TEXT, original BLOB
+        )""")
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("""CREATE TABLE IF NOT EXISTS chunks (
+            document_id TEXT REFERENCES documents(id) ON DELETE CASCADE,
+            position INTEGER, page INTEGER, passage TEXT,
+            embedding BLOB NOT NULL CHECK(length(embedding) = 1536), model TEXT,
+            PRIMARY KEY(document_id, position)
         )""")
         yield db
 
@@ -76,14 +85,55 @@ def upload(file: UploadFile):
         )
         if not result.rowcount:
             raise HTTPException(409, "This document is already in your library.")
+    info["chunk_count"] = 0
+    try:
+        info["chunk_count"] = build_index(digest)
+    except HTTPException as error:
+        if error.status_code != 503:
+            raise
+        # Preserve a successful upload even if the local model is unavailable.
     return info
+
+
+def build_index(doc_id):
+    with INDEX_LOCK:
+        with database() as db:
+            row = db.execute("SELECT pages FROM documents WHERE id=?", (doc_id,)).fetchone()
+            if not row:
+                raise HTTPException(404, "Document not found.")
+            count = db.execute("SELECT COUNT(*) FROM chunks WHERE document_id=? AND model=?",
+                               (doc_id, MODEL)).fetchone()[0]
+            if count:
+                return count
+        try:
+            chunks = list(embed(json.loads(row["pages"])))
+        except Exception as error:
+            raise HTTPException(503, "Indexing failed. Check the local MiniLM files and retry.") from error
+        if not chunks:
+            raise HTTPException(503, "No tokens found in the extracted text.")
+        with database() as db:
+            if not db.execute("SELECT 1 FROM documents WHERE id=?", (doc_id,)).fetchone():
+                raise HTTPException(404, "Document deleted during indexing.")
+            db.execute("DELETE FROM chunks WHERE document_id=?", (doc_id,))
+            db.executemany("INSERT INTO chunks VALUES (?, ?, ?, ?, ?, ?)", (
+                (doc_id, i, page, text, vector, MODEL)
+                for i, (page, text, vector) in enumerate(chunks)
+            ))
+        return len(chunks)
+
+
+@router.post("/{doc_id}/index")
+def index_document(doc_id: str):
+    return {"chunk_count": build_index(doc_id)}
 
 
 @router.get("")
 def documents():
     with database() as db:
         return [dict(row) for row in db.execute(
-            "SELECT id, name, size, page_count FROM documents ORDER BY rowid DESC"
+            """SELECT id, name, size, page_count,
+                      (SELECT COUNT(*) FROM chunks WHERE document_id=documents.id AND model=?) AS chunk_count
+               FROM documents ORDER BY rowid DESC""", (MODEL,)
         )]
 
 

@@ -1,6 +1,6 @@
 ﻿# RAG Personal Assistant
 
-**Current focus | MVP 1 — Personal AI Research Assistant (document library implemented)**
+**Current focus | MVP 1 — Personal AI Research Assistant (local embeddings implemented)**
 
 Ask questions across personal PDFs and check each answer against the original page. The first version will run locally and show the supporting passage, filename and page number. When the documents lack evidence, the assistant should say so.
 
@@ -14,7 +14,7 @@ Ask questions across personal PDFs and check each answer against the original pa
 
 ## Run locally
 
-Phase 2 supports uploading, previewing and deleting documents. Semantic search and AI answers are planned. No model download is needed yet.
+Phase 3 automatically indexes new uploads. For earlier uploads, click **Index document**. The library shows how many chunks were saved. Semantic search and AI answers are planned.
 
 Tested on Windows with Python 3.14 and Node.js 24. From the project root, start the API in PowerShell.
 
@@ -22,6 +22,7 @@ Tested on Windows with Python 3.14 and Node.js 24. From the project root, start 
 cd backend
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.lock
+.venv\Scripts\python download_model.py
 .venv\Scripts\python -m pytest -q
 .venv\Scripts\python -m uvicorn app.main:app --reload
 ```
@@ -36,6 +37,10 @@ npm.cmd run dev
 ```
 
 Open [the local workspace](http://127.0.0.1:5173). Drop `sample.txt` into the library or use **Browse files**, then select **View text**. Try a text-based PDF or UTF-8 TXT up to 10 MiB per file and 300 PDF pages. Scans need OCR first. Originals and page text are stored locally in `data/uploads/documents.sqlite3` (Git-ignored, unencrypted). Use trusted documents and keep this single-user app on localhost. The Vite development server forwards `/api` requests to port 8000. To change that target, copy `frontend/.env.example` to `frontend/.env`, edit `API_TARGET` and restart Vite.
+
+## Local indexing
+
+Run the model download once with internet access and curl. The pinned MiniLM tokenizer and ONNX weights stay under Git-ignored `data/minilm/`. ONNX Runtime runs on the CPU. Each page is split into windows of up to 200 content tokens with 20 tokens of overlap. SQLite stores the passage, page number, model version and normalized 384-dimensional vector. Deleting a document removes its chunks. Large uploads may take time because indexing runs during upload.
 
 ## Planned MVP 1 architecture
 
@@ -58,7 +63,7 @@ flowchart TD
     F --> I
 ```
 
-**Proposed stack** — Python, FastAPI, React, TypeScript, Tailwind CSS, PyPDF, Sentence Transformers, ChromaDB and Ollama.
+**Proposed stack** — Python, FastAPI, React, TypeScript, Tailwind CSS, PyPDF, MiniLM via ONNX Runtime, SQLite, ChromaDB and Ollama.
 
 ## Design decisions
 

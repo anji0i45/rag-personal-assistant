@@ -4,3 +4,6 @@ httpx
 pytest
 pypdf
 python-multipart
+numpy
+onnxruntime
+tokenizers
