@@ -1,54 +1,130 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './style.css'
 
-function Workspace() {
-  const [status, setStatus] = useState<'Checking' | 'Connected' | 'Unavailable'>('Checking')
+type DocumentInfo = { id: string; name: string; size: number; page_count: number }
+type Page = { page: number; text: string }
 
-  async function checkApi() {
-    setStatus('Checking')
+async function send(path: string, options?: RequestInit) {
+  const response = await fetch('/api/documents' + path, options)
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(typeof body?.detail === 'string' ? body.detail : 'Library unavailable. Check FastAPI and retry.')
+  }
+  return response
+}
+
+async function request<T>(path = '', options?: RequestInit): Promise<T> {
+  return (await send(path, options)).json()
+}
+
+function Workspace() {
+  const input = useRef<HTMLInputElement>(null)
+  const [docs, setDocs] = useState<DocumentInfo[]>([])
+  const [preview, setPreview] = useState<{ id: string; pages: Page[] }>()
+  const [busy, setBusy] = useState('')
+  const [error, setError] = useState('')
+  const [drag, setDrag] = useState(false)
+  const [online, setOnline] = useState(false)
+
+  async function run(label: string, action: () => Promise<void>) {
+    if (busy) return
+    setBusy(label)
+    setError('')
     try {
-      const response = await fetch('/api/health', {
-        cache: 'no-store',
-        signal: AbortSignal.timeout(5000),
-      })
-      const healthy = response.ok && (await response.json()).status === 'ok'
-      setStatus(healthy ? 'Connected' : 'Unavailable')
-    } catch {
-      setStatus('Unavailable')
+      await action()
+      setOnline(true)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not complete request.')
+      setOnline(false)
+    } finally {
+      setBusy('')
     }
   }
 
-  useEffect(() => { void checkApi() }, [])
+  function refresh() {
+    void run('Checking library…', async () => {
+      setDocs(await request<DocumentInfo[]>())
+      setPreview(undefined)
+    })
+  }
+  useEffect(refresh, [])
 
-  return (
-    <main className="min-h-screen bg-stone-100 px-6 py-12 text-stone-900">
-      <section className="mx-auto max-w-3xl">
-        <header className="flex items-center justify-between border-b border-stone-300 pb-5">
-          <strong>Research Assistant</strong>
-          <span className="font-mono text-xs tracking-widest">LOCAL / 01</span>
-        </header>
-        <h1 className="mt-20 font-serif text-5xl tracking-tight">Research workspace</h1>
-        <p className="mt-4 max-w-lg text-stone-600">
-          Check the connection to your local API. PDF uploads and document search are planned for the next stages.
-        </p>
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-5 rounded-xl border border-stone-200 bg-white p-6">
-          <div>
-            <h2 className="font-semibold">FastAPI server</h2>
-            <p role="status" className={status === 'Connected' ? 'text-teal-800' : 'text-amber-800'}>
-              {status}
-            </p>
+  function upload(files: File[]) {
+    if (!files.length) return
+    void run('Extracting text…', async () => {
+      const failures: string[] = []
+      for (const file of files) {
+        if (!/\.(pdf|txt)$/i.test(file.name) || file.size > 10 * 1024 * 1024) {
+          failures.push(file.name + ': Choose a PDF or TXT up to 10 MiB.')
+          continue
+        }
+        const body = new FormData()
+        body.append('file', file)
+        try {
+          const saved = await request<DocumentInfo>('', { method: 'POST', body })
+          setDocs(list => [saved, ...list])
+        } catch (e) {
+          failures.push(file.name + ': ' + (e instanceof Error ? e.message : 'Upload failed'))
+        }
+      }
+      setError(failures.join('\n'))
+    })
+  }
+
+  return <main className="min-h-screen bg-[#f7f7f2] px-5 py-9 text-stone-900">
+    <section className="mx-auto max-w-3xl">
+      <header className="flex items-center justify-between border-b border-stone-300 pb-5">
+        <strong>Research Assistant</strong>
+        <button disabled={!!busy} onClick={refresh} className="text-sm text-teal-900 underline underline-offset-4">Refresh library</button>
+      </header>
+      <h1 className="mt-12 font-serif text-5xl tracking-tight">Document library</h1>
+      <p className="mt-3 text-stone-600">Upload files to extract and review their text. Files stay on this computer.</p>
+      <input hidden multiple ref={input} type="file" accept=".pdf,.txt" onChange={e => {
+        upload(Array.from(e.target.files ?? []))
+        e.target.value = ''
+      }} />
+      <button disabled={!!busy} onClick={() => input.current?.click()}
+        onDragOver={e => { e.preventDefault(); setDrag(true) }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={e => { e.preventDefault(); setDrag(false); upload(Array.from(e.dataTransfer.files)) }}
+        className={'my-7 flex w-full flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-teal-700/50 py-10 hover:bg-teal-50 ' + (drag ? 'bg-teal-100' : 'bg-white')}>
+        <span className="rounded-lg bg-teal-900 px-5 py-3 font-medium text-white">↑ Browse files</span>
+        <span>or drop documents here</span>
+        <span className="text-sm text-stone-500">PDF or UTF-8 TXT · 10 MiB each · up to 300 PDF pages</span>
+      </button>
+      <p role="status" className="text-sm text-teal-800">{busy || (online && docs.length === 0 ? 'Your library is empty. Try sample.txt from the project folder.' : '')}</p>
+      {error && <p role="alert" className="my-3 whitespace-pre-wrap wrap-anywhere text-red-800">{error}</p>}
+      <h2 className="my-5 font-semibold">Saved documents ({docs.length})</h2>
+      {docs.map(doc => <article key={doc.id} className="mb-3 rounded-xl border border-stone-200 bg-white p-5">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="min-w-0 flex-1 basis-48">
+            <h3 className="font-medium wrap-anywhere">{doc.name}</h3>
+            <p className="text-sm text-stone-500">{doc.page_count} {doc.page_count === 1 ? 'page' : 'pages'} · {Math.ceil(doc.size / 1024)} KB</p>
           </div>
-          <button onClick={checkApi} disabled={status === 'Checking'}
-            className="cursor-pointer rounded-lg bg-teal-900 px-5 py-3 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50">
-            Check again
-          </button>
+          <button disabled={!!busy} aria-expanded={preview?.id === doc.id} className="text-teal-900 underline underline-offset-4" onClick={() => {
+            if (preview?.id === doc.id) setPreview(undefined)
+            else void run('Loading text…', async () => setPreview({id: doc.id, pages: await request<Page[]>('/' + doc.id)}))
+          }}>{preview?.id === doc.id ? 'Close' : 'View text'}</button>
+          <button disabled={!!busy} className="text-red-800" onClick={() => {
+            if (confirm('Delete ' + doc.name + ' and its extracted text from this library?')) {
+              void run('Deleting…', async () => {
+                await send('/' + doc.id, {method: 'DELETE'})
+                setDocs(list => list.filter(item => item.id !== doc.id))
+                if (preview?.id === doc.id) setPreview(undefined)
+              })
+            }
+          }}>Delete</button>
         </div>
-        {status === 'Unavailable' && <p className="mt-4">Start FastAPI and verify the API target in your frontend settings.</p>}
-        <a className="mt-6 inline-block text-sm underline underline-offset-4" href="/api/health">View health response</a>
-      </section>
-    </main>
-  )
+        {preview?.id === doc.id && <div className="mt-4 max-h-96 overflow-auto border-t border-stone-200">
+          {preview.pages.map(page => <section key={page.page}>
+            <h4 className="my-3 text-sm font-semibold text-teal-900">Page {page.page}</h4>
+            <p className="whitespace-pre-wrap wrap-anywhere">{page.text || 'No text detected on this page.'}</p>
+          </section>)}
+        </div>}
+      </article>)}
+    </section>
+  </main>
 }
 
 createRoot(document.getElementById('root')!).render(<Workspace />)

@@ -1,1 +1,5 @@
-﻿@import "tailwindcss";
+@import "tailwindcss";
+
+button:enabled { cursor: pointer; }
+button:disabled { opacity: .65; }
+button:focus-visible { outline: 3px solid teal; outline-offset: 4px; }

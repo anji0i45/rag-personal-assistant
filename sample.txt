@@ -1,0 +1,7 @@
+Fictional employee profile
+
+Mira Rao works as a data analyst at Juniper Field Labs. She joined in April 2023.
+Her technical skills include Python, SQL and Power BI.
+
+Mira led the inventory forecasting project. Her team reduced stockouts by 12 percent during a six-month pilot.
+She also created a dashboard that tracks weekly shipments across three warehouses.

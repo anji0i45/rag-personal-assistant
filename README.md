@@ -1,6 +1,6 @@
 ﻿# RAG Personal Assistant
 
-**Current focus | MVP 1 — Personal AI Research Assistant (foundation implemented)**
+**Current focus | MVP 1 — Personal AI Research Assistant (document library implemented)**
 
 Ask questions across personal PDFs and check each answer against the original page. The first version will run locally and show the supporting passage, filename and page number. When the documents lack evidence, the assistant should say so.
 
@@ -14,7 +14,7 @@ Ask questions across personal PDFs and check each answer against the original pa
 
 ## Run locally
 
-Phase 1 includes the React workspace and a FastAPI health endpoint. PDF upload, retrieval and answer generation are planned. No model download is needed yet.
+Phase 2 supports uploading, previewing and deleting documents. Semantic search and AI answers are planned. No model download is needed yet.
 
 Tested on Windows with Python 3.14 and Node.js 24. From the project root, start the API in PowerShell.
 
@@ -35,14 +35,14 @@ npm.cmd run build
 npm.cmd run dev
 ```
 
-Open [the local workspace](http://127.0.0.1:5173). **Connected** means the frontend received a healthy response from [FastAPI](http://127.0.0.1:8000/api/health). The Vite development server forwards `/api` requests to port 8000. To change that target, copy `frontend/.env.example` to `frontend/.env`, edit `API_TARGET` and restart Vite.
+Open [the local workspace](http://127.0.0.1:5173). Drop `sample.txt` into the library or use **Browse files**, then select **View text**. Try a text-based PDF or UTF-8 TXT up to 10 MiB per file and 300 PDF pages. Scans need OCR first. Originals and page text are stored locally in `data/uploads/documents.sqlite3` (Git-ignored, unencrypted). Use trusted documents and keep this single-user app on localhost. The Vite development server forwards `/api` requests to port 8000. To change that target, copy `frontend/.env.example` to `frontend/.env`, edit `API_TARGET` and restart Vite.
 
 ## Planned MVP 1 architecture
 
 ```mermaid
 flowchart TD
     subgraph Indexing
-        A[PDF upload] --> B[Extract text by page]
+        A[PDF or TXT upload] --> B[Extract text by page]
         B --> C[Split into passages with file and page metadata]
         C --> D[Embed passages]
     end
