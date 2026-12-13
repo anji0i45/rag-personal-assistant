@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
+import { Plus, BookOpen, MessageCircle, Search as Lens, ArrowUp, Paperclip, Upload, ChevronDown, Menu, X, Pencil, Trash2, FileText, Sparkles, ShieldCheck, PanelLeft, Flower2 } from 'lucide-react'
+import { Bloom, Garden } from './Garden'
 import Search from './Search'
 
 type Summary = { id: string; title: string }
@@ -8,6 +10,8 @@ type Chat = Summary & { turns: Turn[] }
 type Props = {
   documents: { id: string; name: string; chunk_count: number }[]
   disabled: boolean
+  library: () => void
+  attach: () => void
 }
 
 async function api(path = '', method = 'GET', body?: object) {
@@ -21,6 +25,9 @@ async function api(path = '', method = 'GET', body?: object) {
 }
 
 export default function ChatPanel(props: Props) {
+  const [drawer, setDrawer] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
+  const composer = useRef<HTMLTextAreaElement>(null)
   const [list, setList] = useState<Summary[]>([])
   const [chat, setChat] = useState<Chat>()
   const [query, setQuery] = useState('')
@@ -33,6 +40,7 @@ export default function ChatPanel(props: Props) {
   const locked = busy || props.disabled
 
   function select(next?: Chat) {
+    setDrawer(false)
     setChat(next)
     setQuery('')
     setError('')
@@ -51,14 +59,20 @@ export default function ChatPanel(props: Props) {
     finally { setBusy(false) }
   }
 
+  const libraryKey = props.documents.map(doc => doc.id + doc.chunk_count).join()
   useEffect(() => {
     void run(async () => {
       const summaries: Summary[] = await api()
       setList(summaries)
       const id = sessionStorage.getItem('activeChat')
-      if (id && summaries.some(c => c.id === id)) select(await api('/' + id))
+      if (id && summaries.some(c => c.id === id)) {
+        const current = await api('/' + id)
+        if (chat) setChat(current)
+        else select(current)
+      }
+      if (scope && !indexed.some(d => d.id === scope)) setScope('')
     })
-  }, [])
+  }, [libraryKey])
 
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight
@@ -96,58 +110,101 @@ export default function ChatPanel(props: Props) {
     })
   }
 
-  return <section className="mt-7 grid gap-4 md:grid-cols-[14rem_minmax(0,1fr)]">
-    <aside className="rounded-2xl bg-teal-950 p-4 text-white">
-      <button disabled={locked} onClick={() => select()} className="w-full rounded-lg bg-white p-2 font-medium text-teal-950">+ New chat</button>
-      <h2 className="my-4 text-xs font-semibold uppercase tracking-widest text-teal-200">Conversations</h2>
-      <nav className="max-h-32 overflow-auto md:max-h-96">
-        {!list.length && <p className="text-sm text-teal-100">Your first question starts a saved chat.</p>}
-        {list.map(item => <button key={item.id} disabled={locked} title={item.title}
-          onClick={() => run(async () => select(await api('/' + item.id)))}
-          aria-current={chat?.id === item.id && !search}
-          className="block w-full truncate rounded-lg p-2 text-left text-sm hover:bg-teal-900 aria-[current=true]:bg-teal-800">{item.title}</button>)}
-      </nav>
-    </aside>
-    <div className="min-w-0">
-      <div className="flex gap-5 border-b border-stone-300">
-        {['Ask AI','Search passages'].map((label,i) => <button key={label} disabled={locked}
-          className="border-b-2 border-transparent px-2 pb-2 font-medium aria-pressed:border-teal-800 aria-pressed:text-teal-900"
-          aria-pressed={search === !!i} onClick={() => setSearch(!!i)}>{label}</button>)}
+
+  const title = search ? 'Search passages' : chat?.title || 'New chat'
+  const empty = !search && !chat
+  return <div className={'layout' + (drawer ? ' open' : '') + (collapsed ? ' collapsed' : '')}
+    onKeyDown={e => { if (e.key === 'Escape') setDrawer(false) }}>
+    {drawer && <button className="shade" aria-label="Close menu" onClick={() => setDrawer(false)}/>}
+    <aside className="rail">
+      <div className="brand"><Bloom/>Petal
+        <button className="icon mobile" aria-label="Close sidebar" onClick={() => setDrawer(false)}><X/></button>
       </div>
-      {search ? <Search {...props}/> : <div className="mt-3 rounded-2xl border border-stone-200 bg-white p-4 sm:p-6">
-        {chat && <header className="mb-4 flex items-center gap-3 text-sm">
-          <strong className="mr-auto truncate">{chat.title}</strong>
-          <button disabled={locked} onClick={() => rename(chat)}>Rename</button>
-          <button disabled={locked} className="text-red-800" onClick={() => remove(chat)}>Delete chat</button>
-        </header>}
-        <div ref={log} role="log" className="max-h-[48vh] space-y-6 overflow-y-auto">
-          {chat?.turns.map(turn => <div key={turn.id} className="wrap-anywhere">
-            <p className="ml-auto w-fit max-w-[90%] rounded-xl bg-teal-900 px-4 py-3 text-white">{turn.question}</p>
-            <p className="my-3 whitespace-pre-wrap leading-relaxed">{turn.answer}</p>
-            {turn.sources.map((source,i) => source.name ?
-              <details key={i} className="mb-2 rounded-lg bg-stone-100 p-3 text-sm">
-                <summary className="cursor-pointer text-teal-900">[{i+1}] {source.name} · Page {source.page}</summary>
-                <p className="mt-3 whitespace-pre-wrap">{source.passage}</p>
-              </details> : <p className="text-sm text-stone-500" key={i}>[{i+1}] Source removed</p>)}
-          </div>)}
+      <button className="new" disabled={locked} onClick={() => select()}><Plus/>New chat</button>
+      <button className={'navItem'+(search ? ' current':'')} onClick={() => {setSearch(true); setDrawer(false)}} disabled={locked}><Lens/>Search passages</button>
+      <button className="navItem" onClick={() => {setDrawer(false); props.library()}}><BookOpen/>My library <small>{props.documents.length}</small></button>
+      <h2 className="kicker">Recent chats</h2>
+      <nav>
+        {!list.length && <p>Your conversations will appear here.</p>}
+        {list.map(item => <button className="navItem" key={item.id} disabled={locked} title={item.title}
+          onClick={() => run(async () => select(await api('/' + item.id)))}
+          aria-current={chat?.id === item.id && !search}><MessageCircle/><span>{item.title}</span></button>)}
+      </nav>
+      <div className="privacy"><ShieldCheck/><div>Local workspace<small>Private on this device</small></div></div>
+    </aside>
+    <div className="desk">
+      <header className="top">
+        <button className="icon desktop" aria-label="Toggle sidebar" onClick={() => setCollapsed(!collapsed)}><PanelLeft/></button>
+        <button className="icon mobile" aria-label="Open menu" onClick={() => setDrawer(true)}><Menu/></button>
+        <span className="trail">{title}</span>
+        {chat && !search && <>
+          <button disabled={locked} title="Rename" aria-label="Rename" className="icon" onClick={() => rename(chat)}><Pencil/></button>
+          <button disabled={locked} title="Delete chat" aria-label="Delete chat" className="icon" onClick={() => remove(chat)}><Trash2/></button>
+        </>}
+        <button className="upload" onClick={props.library}><Upload/>Upload<span> files</span></button>
+      </header>
+      <div className={'canvas'+(empty ? ' welcome':'')}>
+        {empty && <div aria-hidden="true" className="art">
+          <Garden side="left"/><Garden side="right"/>
+          {Array.from({length:11},(_,i) => <i key={i}/>)}
+        </div>}
+        <div className={'stage'+(chat && !search ? ' thread':'')}>
+          {search ? <><button className="mb-5 text-sm text-teal-900 underline" onClick={() => setSearch(false)}>Back to chat</button><h1>Search <em>passages</em></h1><Search key={libraryKey} {...props}/></> : <>
+            {empty && <div className="hero">
+              <div className="crest"><Sparkles/><Bloom/><Sparkles/></div>
+              <h1>What’s on your <em>mind?</em></h1>
+              <p>Ask questions, explore ideas, and find answers in your documents.</p>
+            </div>}
+            {chat && <div ref={log} role="log" className="history">
+              {chat.turns.map(turn => <div key={turn.id} className="turn">
+                <p className="question">{turn.question}</p>
+                <div className="reply"><Bloom/><div><strong>Petal</strong>
+                  <p>{turn.answer}</p>
+                  {turn.sources.map((source,i) => source.name ?
+                    <details key={i}>
+                      <summary><FileText/>[{i+1}] {source.name} · Page {source.page}</summary>
+                      <p>{source.passage}</p>
+                    </details> : <small key={i}>[{i+1}] Source removed</small>)}
+                </div></div>
+              </div>)}
+            </div>}
+            <form className="composer" onSubmit={e => {e.preventDefault(); submit()}}>
+              <textarea ref={composer} id="query" aria-label="Question" disabled={locked} rows={2} maxLength={1000}
+                value={query} onChange={e => setQuery(e.target.value)}
+                onKeyDown={e => { if(e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault()
+                  if (indexed.length) submit()
+                  else props.library()
+                } }}
+                placeholder={chat ? 'Ask a follow-up…' : 'Ask Petal anything about your files…'}/>
+              <div className="bar">
+                <button type="button" className="icon clip" title="Attach files" aria-label="Attach files" disabled={locked} onClick={props.attach}><Paperclip/></button>
+                <label className="scope"><BookOpen/><span>{indexed.find(d => d.id === scope)?.name || 'All documents'}</span><ChevronDown/>
+                  <select aria-label="Chat scope" value={scope} onChange={e => setScope(e.target.value)} disabled={locked}>
+                    <option value="">All documents</option>
+                    {indexed.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                  </select>
+                </label>
+                <button className="send" aria-label="Ask" title="Ask" disabled={locked || !query.trim()}
+                  onClick={e => { if (!indexed.length) {e.preventDefault(); props.library()} }}><ArrowUp/></button>
+              </div>
+            </form>
+            {empty && <div className="ideas">
+              {['Summarize a file','Find key points','Compare documents'].map((label,i) =>
+                <button key={label} disabled={locked} onClick={() => {
+                  if (!indexed.length) {props.library(); return}
+                  setQuery(['Summarize the main ideas in this document.', 'What are the key points in my documents?', 'What similarities and differences are there between my documents?'][i])
+                  if(i===2) setScope('')
+                  composer.current?.focus()
+                }}>{i===0 ? <FileText/> : i===1 ? <Sparkles/> : <BookOpen/>}{label}</button>)}
+            </div>}
+            <p className="hint" role="status">{busy ? 'Working locally…' : props.disabled ? 'Updating library…' :
+              !indexed.length ? 'Upload a PDF or text file to start chatting.' : ''}</p>
+          </>}
+          {error && <p role="alert">{error}</p>}
         </div>
-        <form className="mt-4" onSubmit={e => {e.preventDefault(); submit()}}>
-          <select aria-label="Chat scope" value={scope} onChange={e => setScope(e.target.value)}
-            disabled={locked} className="mb-3 max-w-full truncate rounded-lg bg-stone-100 p-2 text-sm">
-            <option value="">All indexed documents</option>
-            {indexed.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-          </select>
-          <div className="flex gap-2">
-            <input id="query" aria-label="Question" className="min-w-0 flex-1 rounded-lg border border-stone-300 p-3"
-              disabled={locked || !indexed.length} maxLength={1000} value={query}
-              onChange={e => setQuery(e.target.value)} placeholder={chat ? 'Ask a follow-up…' : 'Ask your documents…'}/>
-            <button disabled={locked || !query.trim() || !indexed.length} className="rounded-lg bg-teal-900 px-5 text-white">Ask</button>
-          </div>
-        </form>
-        <p role="status" className="mt-3 text-sm text-stone-500">{busy ? 'Working locally…' : !indexed.length ?
-          'Upload or index a document below to start.' : 'Chats are saved locally. Expand a citation to check the source.'}</p>
-      </div>}
-      {error && <p role="alert" className="mt-3 text-red-800">{error}</p>}
+        <footer><Flower2/>Petal can make mistakes. Check the cited sources.</footer>
+      </div>
     </div>
-  </section>
+  </div>
 }

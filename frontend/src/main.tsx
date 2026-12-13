@@ -1,4 +1,5 @@
-﻿import ChatPanel from './ChatPanel'
+﻿import { RefreshCw, X } from 'lucide-react'
+import ChatPanel from './ChatPanel'
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './style.css'
@@ -20,6 +21,7 @@ async function request<T>(path = '', options?: RequestInit): Promise<T> {
 }
 
 function Workspace() {
+  const library = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const [docs, setDocs] = useState<DocumentInfo[]>([])
   const [preview, setPreview] = useState<{ id: string; pages: Page[] }>()
@@ -74,16 +76,19 @@ function Workspace() {
     })
   }
 
-  return <main className="min-h-screen bg-[#f7f7f2] px-5 py-9 text-stone-900">
-    <section className="mx-auto max-w-5xl">
-      <header className="flex items-center justify-between border-b border-stone-300 pb-5">
-        <strong>Research Assistant</strong>
-        <button disabled={!!busy} onClick={refresh} className="text-sm text-teal-900 underline underline-offset-4">Refresh library</button>
-      </header>
-      <h1 className="mt-12 font-serif text-5xl tracking-tight">Research workspace</h1>
-      <p className="mt-3 text-stone-600">Ask follow-up questions or search your local document library.</p>
-      <ChatPanel key={docs.map(d => d.id + d.chunk_count).join()} documents={docs} disabled={!!busy} />
+  return <main>
+    <ChatPanel documents={docs} disabled={!!busy}
+      library={() => library.current?.showModal()} attach={() => input.current?.click()}/>
+    <dialog ref={library} aria-labelledby="library-title" className="library"
+      onClick={e => { if (e.target === library.current) library.current.close() }}>
+      <div className="shelf">
+        <header className="flex items-center gap-3">
+          <h2 id="library-title" className="mr-auto">My library</h2>
+          <button className="icon" title="Refresh library" aria-label="Refresh library" disabled={!!busy} onClick={refresh}><RefreshCw/></button>
+          <button className="icon" aria-label="Close library" onClick={() => library.current?.close()}><X/></button>
+        </header>
       <input hidden multiple ref={input} type="file" accept=".pdf,.txt" onChange={e => {
+        library.current?.showModal()
         upload(Array.from(e.target.files ?? []))
         e.target.value = ''
       }} />
@@ -92,11 +97,11 @@ function Workspace() {
         onDragLeave={() => setDrag(false)}
         onDrop={e => { e.preventDefault(); setDrag(false); upload(Array.from(e.dataTransfer.files)) }}
         className={'my-7 flex w-full flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-teal-700/50 py-10 hover:bg-teal-50 ' + (drag ? 'bg-teal-100' : 'bg-white')}>
-        <span className="rounded-lg bg-teal-900 px-5 py-3 font-medium text-white">↑ Browse files</span>
+        <span className="rounded-lg bg-teal-900 px-5 py-3 font-medium text-white">Browse files</span>
         <span>or drop documents here</span>
         <span className="text-sm text-stone-500">PDF or UTF-8 TXT · 10 MiB each · up to 300 PDF pages</span>
       </button>
-      <p role="status" className="text-sm text-teal-800">{busy || (online && docs.length === 0 ? 'Your library is empty. Try sample.txt from the project folder.' : '')}</p>
+      <p role="status" className="text-sm text-teal-800">{busy || (online && docs.length === 0 ? 'Your library is empty. Add a file to get started.' : '')}</p>
       {error && <p role="alert" className="my-3 whitespace-pre-wrap wrap-anywhere text-red-800">{error}</p>}
       <h2 className="my-5 font-semibold">Saved documents ({docs.length})</h2>
       {docs.map(doc => <article key={doc.id} className="mb-3 rounded-xl border border-stone-200 bg-white p-5">
@@ -134,10 +139,11 @@ function Workspace() {
           {preview.pages.map(page => <section key={page.page}>
             <h4 className="my-3 text-sm font-semibold text-teal-900">Page {page.page}</h4>
             <p className="whitespace-pre-wrap wrap-anywhere">{page.text || 'No text detected on this page.'}</p>
-          </section>)}
+            </section>)}
         </div>}
       </article>)}
-    </section>
+      </div>
+    </dialog>
   </main>
 }
 
