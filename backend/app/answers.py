@@ -5,6 +5,7 @@ import unicodedata
 import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
+from pydantic_core import from_json
 
 from .search import SearchRequest, search
 
@@ -29,10 +30,10 @@ class Draft(BaseModel):
     quotes: list[str]
 
 
-def generate(question, passages, history=None):
+def model_output(question, passages, history=None, stream=False):
     payload = {
         "model": MODEL,
-        "stream": False,
+        "stream": stream,
         "format": Draft.model_json_schema(),
         "messages": [
             {"role": "system", "content": SYSTEM},
@@ -44,6 +45,27 @@ def generate(question, passages, history=None):
     }
     try:
         with httpx.Client(trust_env=False, timeout=180) as client:
+            if stream:
+                content = ""
+                last = ""
+                with client.stream("POST", "http://127.0.0.1:11434/api/chat", json=payload) as response:
+                    response.raise_for_status()
+                    for line in response.iter_lines():
+                        if not line:
+                            continue
+                        part = json.loads(line)
+                        content += part["message"]["content"]
+                        try:
+                            partial = from_json(content, allow_partial="trailing-strings")
+                        except ValueError:
+                            continue
+                        answer = partial.get("answer") if isinstance(partial, dict) else None
+                        if isinstance(answer, str) and answer and answer != last:
+                            last = answer
+                            yield {"draft": answer}
+                        if part.get("done"):
+                            return Draft.model_validate_json(content)
+                    raise ValueError("Interrupted model stream")
             response = client.post("http://127.0.0.1:11434/api/chat", json=payload)
             response.raise_for_status()
             return Draft.model_validate_json(response.json()["message"]["content"])
@@ -51,6 +73,19 @@ def generate(question, passages, history=None):
         raise HTTPException(503, f"Check Ollama and run ollama pull {MODEL}. Passage search is still available.") from exc
     except (KeyError, TypeError, ValueError) as exc:
         raise HTTPException(502, "The model returned an incomplete answer. Try a shorter question.") from exc
+
+
+def finish(iterator):
+    """Obtain the final return value when no streamed events are expected."""
+    try:
+        next(iterator)
+    except StopIteration as end:
+        return end.value
+    raise RuntimeError("Unexpected streaming event")
+
+
+def generate(question, passages, history=None):
+    return finish(model_output(question, passages, history))
 
 
 def normalize(text):
@@ -76,6 +111,10 @@ def suspicious(text):
 
 
 def respond(request, history):
+    return finish(response_events(request, history, False))
+
+
+def response_events(request, history, stream):
     history = [turn for turn in history if not any(suspicious(v) for v in turn.values())]
     hits = search(request)
     if history:
@@ -99,7 +138,10 @@ def respond(request, history):
     if not hits:
         return missing
     passages = [normalize(hit["passage"]) for hit in hits]
-    draft = generate(request.query, passages, history)
+    if stream:
+        draft = yield from model_output(request.query, passages, history, True)
+    else:
+        draft = generate(request.query, passages, history)
     if not draft.answer.strip() or not draft.quotes:
         return missing
     sources = []

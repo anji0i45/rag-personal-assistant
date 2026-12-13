@@ -1,9 +1,12 @@
+import json
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from .answers import Question, respond
+from fastapi.responses import StreamingResponse
+
+from .answers import Question, finish, response_events
 from .documents import database
 
 router = APIRouter(prefix="/api/chats")
@@ -64,6 +67,22 @@ def history(chat_id: str):
 
 @router.post("")
 def send(body: Message):
+    return finish(chat_events(body, False))
+
+
+@router.post("/stream")
+def stream_chat(body: Message):
+    def lines():
+        try:
+            yield from (json.dumps(item) + "\n" for item in chat_events(body, True))
+        except HTTPException as exc:
+            yield json.dumps({"error": exc.detail}) + "\n"
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson",
+                             headers={"X-Accel-Buffering": "no"})
+
+
+def chat_events(body, stream):
     chat_id = body.chat_id or uuid4().hex
     context = []
     previous = None
@@ -80,7 +99,7 @@ def send(body: Message):
                 context.append({"question": row["question"][:180], "answer": row["answer"][:280]})
 
     # Release SQLite before inference. Recheck the chat and sources before saving.
-    result = respond(body, list(reversed(context)))
+    result = yield from response_events(body, list(reversed(context)), stream)
     with database() as db:
         db.execute("BEGIN IMMEDIATE")
         if body.chat_id is None:
@@ -98,4 +117,7 @@ def send(body: Message):
             db.execute("INSERT INTO citations VALUES (?,?,?)",
                        (turn, hit["document_id"], hit["position"]))
         db.execute("UPDATE chats SET latest=? WHERE id=?", (turn, chat_id))
-    return history(chat_id)
+    saved = history(chat_id)
+    if stream:
+        yield {"chat": saved}
+    return saved

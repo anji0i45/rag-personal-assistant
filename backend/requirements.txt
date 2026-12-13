@@ -7,3 +7,11 @@ python-multipart
 numpy
 onnxruntime
 tokenizers
+python-docx
+python-pptx
+openpyxl
+defusedxml
+pillow
+pypdfium2
+rapidocr_onnxruntime
+pydantic-core

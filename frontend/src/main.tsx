@@ -1,3 +1,4 @@
+import { extensions, locationLabel } from './features'
 import { RefreshCw, X } from 'lucide-react'
 import ChatPanel from './ChatPanel'
 import { useEffect, useRef, useState } from 'react'
@@ -58,8 +59,8 @@ function Workspace() {
     void run('Extracting text and creating local embeddings…', async () => {
       const failures: string[] = []
       for (const file of files) {
-        if (!/\.(pdf|txt)$/i.test(file.name) || file.size > 10 * 1024 * 1024) {
-          failures.push(file.name + ': Choose a PDF or TXT up to 10 MiB.')
+        if ((!file.name.includes('.') || !extensions.includes(file.name.split('.').pop()!.toLowerCase())) || file.size > 10 * 1024 * 1024) {
+          failures.push(file.name + ': Choose a supported document or image up to 10 MiB.')
           continue
         }
         const body = new FormData()
@@ -87,7 +88,7 @@ function Workspace() {
           <button className="icon" title="Refresh library" aria-label="Refresh library" disabled={!!busy} onClick={refresh}><RefreshCw/></button>
           <button className="icon" aria-label="Close library" onClick={() => library.current?.close()}><X/></button>
         </header>
-      <input hidden multiple ref={input} type="file" accept=".pdf,.txt" onChange={e => {
+      <input hidden multiple ref={input} type="file" accept={extensions.map(ext => '.' + ext).join(',')} onChange={e => {
         library.current?.showModal()
         upload(Array.from(e.target.files ?? []))
         e.target.value = ''
@@ -99,7 +100,7 @@ function Workspace() {
         className={'my-7 flex w-full flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-teal-700/50 py-10 hover:bg-teal-50 ' + (drag ? 'bg-teal-100' : 'bg-white')}>
         <span className="rounded-lg bg-teal-900 px-5 py-3 font-medium text-white">Browse files</span>
         <span>or drop documents here</span>
-        <span className="text-sm text-stone-500">PDF or UTF-8 TXT · 10 MiB each · 300 PDF pages max / 500,000 characters max</span>
+        <span className="text-sm text-stone-500">PDF, DOCX, XLSX, PPTX, CSV, TXT, Markdown, PNG or JPEG<br/>10 MiB per file / 500,000 characters / 25 scanned pages</span>
       </button>
       <p role="status" className="text-sm text-teal-800">{busy || (online && docs.length === 0 ? 'Your library is empty. Add a file to get started.' : '')}</p>
       {error && <p role="alert" className="my-3 whitespace-pre-wrap wrap-anywhere text-red-800">{error}</p>}
@@ -108,7 +109,7 @@ function Workspace() {
         <div className="flex flex-wrap items-center gap-4">
           <div className="min-w-0 flex-1 basis-48">
             <h3 className="font-medium wrap-anywhere">{doc.name}</h3>
-            <p className="text-sm text-stone-500">{doc.page_count} {doc.page_count === 1 ? 'page' : 'pages'} · {Math.ceil(doc.size / 1024)} KB</p>
+            <p className="text-sm text-stone-500">{locationLabel(doc.name, doc.page_count, true)} · {Math.ceil(doc.size / 1024)} KB</p>
           </div>
           {doc.chunk_count > 0 ? (
             <span className="rounded-full bg-teal-50 px-3 py-1 text-sm text-teal-900">
@@ -137,7 +138,7 @@ function Workspace() {
         </div>
         {preview?.id === doc.id && <div className="mt-4 max-h-96 overflow-auto border-t border-stone-200">
           {preview.pages.map(page => <section key={page.page}>
-            <h4 className="my-3 text-sm font-semibold text-teal-900">Page {page.page}</h4>
+            <h4 className="my-3 text-sm font-semibold text-teal-900">{locationLabel(doc.name, page.page)}</h4>
             <p className="whitespace-pre-wrap wrap-anywhere">{page.text || 'No text detected on this page.'}</p>
             </section>)}
         </div>}

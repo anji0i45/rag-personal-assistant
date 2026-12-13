@@ -1,3 +1,4 @@
+import { locationLabel } from './features'
 import { useRef, useState } from 'react'
 
 type Hit = {
@@ -83,7 +84,7 @@ export default function Search({ documents, disabled }: Props) {
       </div>
       <ol>{hits.map(hit => <li key={hit.document_id + '/' + hit.position} className="mt-4 border-t border-stone-200 pt-4">
         <div className="flex flex-wrap justify-between gap-2 text-sm">
-          <strong className="wrap-anywhere text-teal-900">{hit.name} · Page {hit.page}</strong>
+          <strong className="wrap-anywhere text-teal-900">{hit.name} · {locationLabel(hit.name, hit.page)}</strong>
           <span className="font-mono text-stone-600">Cosine {hit.score.toFixed(3)}</span>
         </div>
         <p className="mt-2 whitespace-pre-wrap wrap-anywhere leading-relaxed">{hit.passage}</p>

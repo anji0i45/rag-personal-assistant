@@ -9,12 +9,12 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, UploadFile
 from pypdf import PdfReader
 
+from .formats import MAX_TEXT, SUPPORTED, TEXT, csv_text, extra_pages, scan_pdf
 from .embeddings import INDEX_LOCK, MODEL, embed
 
 router = APIRouter(prefix="/api/documents")
 DATABASE = Path(__file__).resolve().parents[2] / "data/uploads/documents.sqlite3"
 MAX_BYTES = 10 * 1024 * 1024
-MAX_TEXT = 500_000
 
 
 @contextmanager
@@ -54,7 +54,7 @@ def extract(name: str, raw: bytes) -> list[str]:
     if not raw:
         raise HTTPException(400, "This file is empty.")
     suffix = Path(name).suffix.lower()
-    if suffix == ".txt":
+    if suffix in TEXT:
         try:
             text = raw.decode("utf-8-sig")
         except UnicodeDecodeError:
@@ -63,7 +63,7 @@ def extract(name: str, raw: bytes) -> list[str]:
             raise HTTPException(413, "Split the file into parts of at most 500,000 characters.")
         if text.startswith("%PDF-") or any(ord(c) < 32 and c not in "\r\n\t\f" for c in text):
             raise HTTPException(400, "Expected a plain text file.")
-        pages = [text.strip()]
+        pages = [csv_text(text) if suffix == ".csv" else text.strip()]
     elif suffix == ".pdf":
         if not raw.startswith(b"%PDF-"):
             raise HTTPException(400, "Invalid PDF header.")
@@ -81,14 +81,20 @@ def extract(name: str, raw: bytes) -> list[str]:
                 if total > MAX_TEXT:
                     raise HTTPException(413, "Split the PDF into parts of at most 500,000 characters.")
                 pages.append(content)
+            if not all(pages):
+                scan_pdf(raw, pages)
         except HTTPException:
             raise
         except Exception:
             raise HTTPException(400, "Could not read this PDF.") from None
+    elif suffix in SUPPORTED:
+        pages = extra_pages(raw, suffix)
     else:
-        raise HTTPException(415, "Choose a PDF or TXT file.")
+        raise HTTPException(415, "Unsupported file type. Choose a supported document or image.")
+    if sum(map(len, pages)) > MAX_TEXT:
+        raise HTTPException(413, "Split the extracted text into smaller files.")
     if not any(pages):
-        raise HTTPException(422, "No text found. Scanned PDFs need OCR first.")
+        raise HTTPException(422, "No readable text found. Try a clearer scan or a text document.")
     return pages
 
 
@@ -97,8 +103,8 @@ def upload(file: UploadFile):
     name = (file.filename or "").replace("\\", "/").split("/")[-1].strip()
     if len(name) > 200 or any(unicodedata.category(c) in {"Cc", "Cf"} for c in name):
         raise HTTPException(400, "Use a shorter filename without control characters.")
-    if Path(name).suffix.lower() not in {".pdf", ".txt"}:
-        raise HTTPException(415, "Choose a PDF or TXT file.")
+    if Path(name).suffix.lower() not in SUPPORTED:
+        raise HTTPException(415, "Unsupported file type. Choose a supported document or image.")
     raw = file.file.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
         raise HTTPException(413, "File exceeds 10 MiB.")

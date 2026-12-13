@@ -38,7 +38,7 @@ def test_rejected_uploads(tmp_path, monkeypatch):
         ("binary.txt", b"bad\x03", 400),
         ("renamed.txt", b"\xef\xbb\xbf%PDF-1.7", 400),
         ("long.txt", b"x" * (documents.MAX_TEXT + 1), 413),
-        ("office.docx", b"test", 415),
+        ("office.docx", b"test", 400), ("office.doc", b"test", 415),
     ]:
         with pytest.raises(HTTPException) as caught:
             documents.upload(UploadFile(BytesIO(raw), filename=name))

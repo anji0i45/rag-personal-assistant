@@ -1,4 +1,6 @@
-﻿import { useEffect, useRef, useState } from 'react'
+import { Copy, Download } from 'lucide-react'
+import { streamChat, exportChat, locationLabel } from './features'
+import { useEffect, useRef, useState } from 'react'
 import { Plus, BookOpen, MessageCircle, Search as Lens, ArrowUp, Paperclip, Upload, ChevronDown, Menu, X, Pencil, Trash2, FileText, Sparkles, ShieldCheck, PanelLeft, Flower2 } from 'lucide-react'
 import { Bloom, Garden } from './Garden'
 import Search from './Search'
@@ -6,7 +8,7 @@ import Search from './Search'
 type Summary = { id: string; title: string }
 type Source = { name: string | null; page: number; passage: string }
 type Turn = { id: number; question: string; answer: string; scope: string | null; sources: Source[] }
-type Chat = Summary & { turns: Turn[] }
+export type Chat = Summary & { turns: Turn[] }
 type Props = {
   documents: { id: string; name: string; chunk_count: number }[]
   disabled: boolean
@@ -25,6 +27,8 @@ async function api(path = '', method = 'GET', body?: object) {
 }
 
 export default function ChatPanel(props: Props) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const [copied, setCopied] = useState<number>()
   const [drawer, setDrawer] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const composer = useRef<HTMLTextAreaElement>(null)
@@ -76,19 +80,28 @@ export default function ChatPanel(props: Props) {
 
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight
-  }, [chat, search])
+  }, [chat, search, draft])
 
   function submit() {
     if (!query.trim() || locked) return
     void run(async () => {
-      const next: Chat = await api('', 'POST', {
+      setDraft('')
+      const next = await streamChat({
         query: query.trim(), chat_id: chat?.id, document_id: scope || null,
-      })
+      }, setDraft).finally(() => setDraft(null))
       setChat(next)
       setQuery('')
       sessionStorage.setItem('activeChat', next.id)
       setList(old => [{id: next.id, title: next.title}, ...old.filter(item => item.id !== next.id)])
     })
+  }
+
+  async function copyAnswer(turn: Turn) {
+    try {
+      await navigator.clipboard.writeText(turn.answer)
+      setCopied(turn.id)
+      setTimeout(() => setCopied(id => id === turn.id ? undefined : id), 2000)
+    } catch { setError('Clipboard unavailable. Select the answer and copy it manually.') }
   }
 
   function rename(current: Chat) {
@@ -112,7 +125,7 @@ export default function ChatPanel(props: Props) {
 
 
   const title = search ? 'Search passages' : chat?.title || 'New chat'
-  const empty = !search && !chat
+  const empty = !search && !chat && draft === null
   return <div className={'layout' + (drawer ? ' open' : '') + (collapsed ? ' collapsed' : '')}
     onKeyDown={e => { if (e.key === 'Escape') setDrawer(false) }}>
     {drawer && <button className="shade" aria-label="Close menu" onClick={() => setDrawer(false)}/>}
@@ -138,6 +151,7 @@ export default function ChatPanel(props: Props) {
         <button className="icon mobile" aria-label="Open menu" onClick={() => setDrawer(true)}><Menu/></button>
         <span className="trail">{title}</span>
         {chat && !search && <>
+          <button className="icon" title="Export chat as text" aria-label="Export chat" disabled={locked} onClick={() => exportChat(chat)}><Download/></button>
           <button disabled={locked} title="Rename" aria-label="Rename" className="icon" onClick={() => rename(chat)}><Pencil/></button>
           <button disabled={locked} title="Delete chat" aria-label="Delete chat" className="icon" onClick={() => remove(chat)}><Trash2/></button>
         </>}
@@ -148,25 +162,32 @@ export default function ChatPanel(props: Props) {
           <Garden side="left"/><Garden side="right"/>
           {Array.from({length:11},(_,i) => <i key={i}/>)}
         </div>}
-        <div className={'stage'+(chat && !search ? ' thread':'')}>
+        <div className={'stage'+((chat || draft !== null) && !search ? ' thread':'')}>
           {search ? <><button className="mb-5 text-sm text-teal-900 underline" onClick={() => setSearch(false)}>Back to chat</button><h1>Search <em>passages</em></h1><Search key={libraryKey} {...props}/></> : <>
             {empty && <div className="hero">
               <div className="crest"><Sparkles/><Bloom/><Sparkles/></div>
               <h1>What’s on your <em>mind?</em></h1>
               <p>Ask questions, explore ideas, and find answers in your documents.</p>
             </div>}
-            {chat && <div ref={log} role="log" className="history">
-              {chat.turns.map(turn => <div key={turn.id} className="turn">
+            {(chat || draft !== null) && <div ref={log} role="log" className="history">
+              {chat?.turns.map(turn => <div key={turn.id} className="turn">
                 <p className="question">{turn.question}</p>
                 <div className="reply"><Bloom/><div><strong>Petal</strong>
                   <p>{turn.answer}</p>
+                  <button className="mb-2 inline-flex items-center gap-2 text-xs text-teal-900" onClick={() => copyAnswer(turn)}>
+                    <Copy/>{copied === turn.id ? 'Copied' : 'Copy answer'}
+                  </button>
                   {turn.sources.map((source,i) => source.name ?
                     <details key={i}>
-                      <summary><FileText/>[{i+1}] {source.name} · Page {source.page}</summary>
+                      <summary><FileText/>[{i+1}] {source.name} · {locationLabel(source.name, source.page)}</summary>
                       <p>{source.passage}</p>
                     </details> : <small key={i}>[{i+1}] Source removed</small>)}
                 </div></div>
               </div>)}
+              {draft !== null && <div className="turn">
+                <p className="question">{query}</p>
+                <div className="reply"><Bloom/><div><strong>{draft ? 'Draft - checking sources' : 'Reading your documents...'}</strong><p>{draft}</p></div></div>
+              </div>}
             </div>}
             <form className="composer" onSubmit={e => {e.preventDefault(); submit()}}>
               <textarea ref={composer} id="query" aria-label="Question" disabled={locked} rows={2} maxLength={1000}
@@ -199,7 +220,7 @@ export default function ChatPanel(props: Props) {
                 }}>{i===0 ? <FileText/> : i===1 ? <Sparkles/> : <BookOpen/>}{label}</button>)}
             </div>}
             <p className="hint" role="status">{busy ? 'Working locally…' : props.disabled ? 'Updating library…' :
-              !indexed.length ? 'Upload a PDF or text file to start chatting.' : ''}</p>
+              !indexed.length ? 'Upload a document or image to start chatting.' : ''}</p>
           </>}
           {error && <p role="alert">{error}</p>}
         </div>
