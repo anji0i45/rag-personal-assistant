@@ -12,7 +12,7 @@ def test_search(tmp_path, monkeypatch):
 
     async def exercise():
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),
-                                     base_url="http://test") as client:
+                                     base_url="http://127.0.0.1:8000") as client:
             async def find(query="research notes", **options):
                 return await client.post("/api/search", json={"query": query, **options})
 

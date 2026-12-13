@@ -1,4 +1,4 @@
-﻿import { RefreshCw, X } from 'lucide-react'
+import { RefreshCw, X } from 'lucide-react'
 import ChatPanel from './ChatPanel'
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -99,7 +99,7 @@ function Workspace() {
         className={'my-7 flex w-full flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-teal-700/50 py-10 hover:bg-teal-50 ' + (drag ? 'bg-teal-100' : 'bg-white')}>
         <span className="rounded-lg bg-teal-900 px-5 py-3 font-medium text-white">Browse files</span>
         <span>or drop documents here</span>
-        <span className="text-sm text-stone-500">PDF or UTF-8 TXT · 10 MiB each · up to 300 PDF pages</span>
+        <span className="text-sm text-stone-500">PDF or UTF-8 TXT · 10 MiB each · 300 PDF pages max / 500,000 characters max</span>
       </button>
       <p role="status" className="text-sm text-teal-800">{busy || (online && docs.length === 0 ? 'Your library is empty. Add a file to get started.' : '')}</p>
       {error && <p role="alert" className="my-3 whitespace-pre-wrap wrap-anywhere text-red-800">{error}</p>}

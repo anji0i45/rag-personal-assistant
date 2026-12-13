@@ -18,7 +18,7 @@ def test_chat_memory(tmp_path, monkeypatch):
 
     async def exercise():
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),
-                                     base_url="http://test") as client:
+                                     base_url="http://127.0.0.1:8000") as client:
             url = "/api/chats"
             saved = await client.post("/api/documents", files={"file": ("skills.txt", b"Mira uses Python")})
             doc = saved.json()["id"]

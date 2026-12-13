@@ -18,14 +18,13 @@ class SearchRequest(BaseModel):
     top_k: int = Field(4, ge=1, le=10)
 
 
-def ranked(rows, query):
-    # Both vectors have unit length, so their dot product is cosine similarity.
-    for row in rows:
-        vector = np.frombuffer(row["embedding"], dtype="<f4")
-        score = float(vector @ query)
-        yield {key: row[key] for key in row.keys() if key != "embedding"} | {
-            "score": max(-1.0, min(1.0, score))
-        }
+def ranked(rows, query, k):
+    # Score batches of normalized vectors without loading document text.
+    while batch := rows.fetchmany(256):
+        matrix = np.frombuffer(b"".join(row[1] for row in batch), dtype="<f4").reshape(-1, 384)
+        scores = np.einsum("ij,j->i", matrix, query)
+        for i in np.argsort(-scores, kind="stable")[:k]:
+            yield batch[i][0], float(scores[i].clip(-1, 1))
 
 
 @router.post("/api/search")
@@ -37,12 +36,19 @@ def search(request: SearchRequest):
     if len(vectors) != 1:
         raise HTTPException(422, "Enter a question of 1 to 200 tokens.")
     query = np.frombuffer(vectors[0][2], dtype="<f4")
-    sql = """SELECT c.document_id, d.name, c.page, c.position, c.passage, c.embedding
-             FROM chunks c JOIN documents d ON d.id=c.document_id WHERE c.model=?"""
+    sql = "SELECT rowid, embedding FROM chunks WHERE model=?"
     args = [MODEL]
     if request.document_id:
-        sql += " AND c.document_id=?"
+        sql += " AND document_id=?"
         args.append(request.document_id)
     with database() as db:
+        db.execute("BEGIN")
         rows = db.execute(sql, args)
-        return nlargest(request.top_k, ranked(rows, query), key=itemgetter("score"))
+        best = nlargest(request.top_k, ranked(rows, query, request.top_k), key=itemgetter(1))
+        hits = []
+        for rowid, score in best:
+            hit = db.execute("""SELECT c.document_id, d.name, c.page, c.position, c.passage
+                                FROM chunks c JOIN documents d ON d.id=c.document_id
+                                WHERE c.rowid=?""", (rowid,)).fetchone()
+            hits.append(dict(hit, score=score))
+        return hits

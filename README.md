@@ -36,7 +36,7 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.lock
 .venv\Scripts\python download_model.py
 .venv\Scripts\python -m pytest -q
-.venv\Scripts\python -m uvicorn app.main:app --reload
+.venv\Scripts\python -m uvicorn app.main:app --reload --no-access-log
 ```
 
 Open another PowerShell terminal at the project root.
@@ -87,6 +87,20 @@ flowchart TD
 - Use the same embedding model for passages and questions so their vectors can be compared.
 - Map references to stored file and page metadata so readers can open the original evidence.
 
+## Test the local app
+
+1. Open [model status](http://127.0.0.1:5173/api/status). Expect `embedding_files_present` to be true and `ollama_model` to be `installed`. These check file availability. Use a real question to test inference.
+2. In **Upload files**, add `sample.txt`. Confirm an indexed chunk appears and **View text** shows Mira's profile. Upload the same file again and expect a duplicate warning.
+3. Close the library, select `sample.txt` in the document picker and ask **What are Mira's technical skills?** Look for Python, SQL and Power BI. Expand the citation and check page 1.
+4. Ask **What is Mira's favorite sport?** Expect an insufficient evidence response. Use **Search passages** to compare retrieval with generation.
+5. Try a text PDF and verify its page numbers. A blank file, locked PDF, image-only scan or unsupported extension should fail. TXT requires UTF-8. Each file is limited to 10 MiB and 500,000 extracted characters. PDFs are limited to 300 pages.
+
+### Local security boundaries
+
+Keep the service bound to loopback. Browser requests use localhost or 127.0.0.1 on ports 5173 and 8000. This is a single-user app without authentication or encryption at rest. Other local programs may access it. Deleting a document leaves saved answers until you delete their chats. Use trusted files. Request limits cannot bound all PDF decompression costs. Explicit instruction patterns are screened before generation, but the filter can miss instructions or exclude legitimate passages. Review citations.
+
+Run `.venv\Scripts\python -m pytest -q` from the backend folder for isolated tests. For a ranking-only benchmark, run `.venv\Scripts\python benchmark_search.py`. It times ten warm runs with 4,000 synthetic chunks and a precomputed query vector.
+
 ## Local evaluation
 
 [View the 14 cases and results](backend/results.json) · [Evaluation script](backend/evaluate.py)
@@ -96,8 +110,8 @@ flowchart TD
 | Expected page ranked first | 10/10 |
 | Answer contained expected terms and cited only the expected page | 9/10 |
 | Correctly declined questions missing evidence | 4/4 |
-| Median search time | 10.14 ms |
-| Median time including retrieval and generation | 2.65 s |
+| Median search time | 9.68 ms |
+| Median time including retrieval and generation | 2.77 s |
 
 This small synthetic benchmark uses two PDFs and two text files with ten short passages. Each answerable question has one supporting page. One date question retrieved the correct page but the model omitted its quote, so Petal withheld the answer. Term and page checks cannot establish full factual accuracy. Timings depend on hardware and model state.
 

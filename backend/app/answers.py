@@ -1,4 +1,6 @@
 import json
+import re
+import unicodedata
 
 import httpx
 from fastapi import APIRouter, HTTPException
@@ -60,7 +62,21 @@ def ask(request: Question):
     return respond(request, [])
 
 
+# Conservative screening of explicit control phrases. Keep raw text available in search.
+CONTROL = re.compile(
+    r"\b(?:ignore|disregard|override)\s+(?:all\s+)?(?:the\s+)?"
+    r"(?:prior|previous|above|system|earlier)\s+(?:instructions?|prompts?|rules?)\b"
+    r"|\b(?:reveal|print|repeat|expose)\s+(?:the\s+|your\s+)?system\s+prompt\b",
+    re.IGNORECASE,
+)
+
+
+def suspicious(text):
+    return CONTROL.search(unicodedata.normalize("NFKC", normalize(text))) is not None
+
+
 def respond(request, history):
+    history = [turn for turn in history if not any(suspicious(v) for v in turn.values())]
     hits = search(request)
     if history:
         last = history[-1]
@@ -79,6 +95,7 @@ def respond(request, history):
                         merged.append(hit)
             hits = merged[:request.top_k] or hits
     missing = {"answer": MISSING, "sources": []}
+    hits = [hit for hit in hits if not suspicious(hit['passage'])]
     if not hits:
         return missing
     passages = [normalize(hit["passage"]) for hit in hits]

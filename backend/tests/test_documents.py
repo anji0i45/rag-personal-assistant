@@ -33,7 +33,7 @@ def test_library(tmp_path, monkeypatch):
 
     async def exercise():
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),
-                                     base_url="http://test") as client:
+                                     base_url="http://127.0.0.1:8000") as client:
             async def send(name, data):
                 return await client.post(url, files={"file": (name, data)})
 

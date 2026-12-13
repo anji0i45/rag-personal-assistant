@@ -1,7 +1,8 @@
-﻿import hashlib
+import hashlib
 import io
 import json
 import sqlite3
+import unicodedata
 from contextlib import closing, contextmanager
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from .embeddings import INDEX_LOCK, MODEL, embed
 router = APIRouter(prefix="/api/documents")
 DATABASE = Path(__file__).resolve().parents[2] / "data/uploads/documents.sqlite3"
 MAX_BYTES = 10 * 1024 * 1024
+MAX_TEXT = 500_000
 
 
 @contextmanager
@@ -42,6 +44,9 @@ def database():
             document_id TEXT, position INTEGER,
             FOREIGN KEY(document_id, position) REFERENCES chunks(document_id, position)
             ON DELETE SET NULL)""")
+        db.execute("CREATE INDEX IF NOT EXISTS turns_by_chat ON turns(chat_id, id)")
+        db.execute("CREATE INDEX IF NOT EXISTS refs_by_turn ON citations(turn_id)")
+        db.execute("CREATE INDEX IF NOT EXISTS refs_by_chunk ON citations(document_id, position)")
         yield db
 
 
@@ -54,7 +59,9 @@ def extract(name: str, raw: bytes) -> list[str]:
             text = raw.decode("utf-8-sig")
         except UnicodeDecodeError:
             raise HTTPException(400, "Save your text file as UTF-8.") from None
-        if "\x00" in text or raw.startswith(b"%PDF-"):
+        if len(text) > MAX_TEXT:
+            raise HTTPException(413, "Split the file into parts of at most 500,000 characters.")
+        if text.startswith("%PDF-") or any(ord(c) < 32 and c not in "\r\n\t\f" for c in text):
             raise HTTPException(400, "Expected a plain text file.")
         pages = [text.strip()]
     elif suffix == ".pdf":
@@ -66,7 +73,14 @@ def extract(name: str, raw: bytes) -> list[str]:
                 raise HTTPException(400, "Upload an unlocked PDF.")
             if len(reader.pages) > 300:
                 raise HTTPException(413, "PDFs are limited to 300 pages.")
-            pages = [(page.extract_text() or "").strip() for page in reader.pages]
+            pages = []
+            total = 0
+            for page in reader.pages:
+                content = (page.extract_text() or "").strip()
+                total += len(content)
+                if total > MAX_TEXT:
+                    raise HTTPException(413, "Split the PDF into parts of at most 500,000 characters.")
+                pages.append(content)
         except HTTPException:
             raise
         except Exception:
@@ -81,10 +95,17 @@ def extract(name: str, raw: bytes) -> list[str]:
 @router.post("", status_code=201)
 def upload(file: UploadFile):
     name = (file.filename or "").replace("\\", "/").split("/")[-1].strip()
+    if len(name) > 200 or any(unicodedata.category(c) in {"Cc", "Cf"} for c in name):
+        raise HTTPException(400, "Use a shorter filename without control characters.")
+    if Path(name).suffix.lower() not in {".pdf", ".txt"}:
+        raise HTTPException(415, "Choose a PDF or TXT file.")
     raw = file.file.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
         raise HTTPException(413, "File exceeds 10 MiB.")
     digest = hashlib.sha256(raw).hexdigest()
+    with database() as db:
+        if db.execute("SELECT 1 FROM documents WHERE id=?", (digest,)).fetchone():
+            raise HTTPException(409, "This document is already in your library.")
     pages = extract(name, raw)
     info = dict(id=digest, name=name, size=len(raw), page_count=len(pages))
     with database() as db:
