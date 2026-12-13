@@ -1,6 +1,6 @@
 ﻿# RAG Personal Assistant
 
-**Current focus | MVP 1 — Personal AI Research Assistant (semantic search implemented)**
+**Current focus | MVP 1 — Personal AI Research Assistant (local answers with citations)**
 
 Ask questions across personal PDFs and check each answer against the original page. The first version will run locally and show the supporting passage, filename and page number. When the documents lack evidence, the assistant should say so.
 
@@ -14,7 +14,13 @@ Ask questions across personal PDFs and check each answer against the original pa
 
 ## Run locally
 
-Phase 4 ranks passages across indexed documents or a single selected file. Upload `sample.txt` and search for **Which tools does Mira use?** Each result shows the source, page and cosine similarity. For older files, select **Index document** first. Generated answers are planned for Phase 5.
+Phase 5 adds local answers with numbered sources. Upload `sample.txt`, choose **Ask AI** and try **What technical skills does Mira have?** Open a citation to compare the answer with the original passage. Switch to **Search passages** to view ranked excerpts directly. For older files, select **Index document** first.
+
+### Local answer generation
+
+Install [Ollama](https://ollama.com/download), start it and run `ollama pull qwen2.5:1.5b` once. The API uses the local server at `127.0.0.1:11434`. Passage search also works without Ollama. The first answer can take longer while the model loads.
+
+`POST /api/ask` accepts the same query and optional document ID as search, with up to four passages. The model drafts an answer and supporting quotes. The backend checks that each quote occurs in a retrieved passage and looks up the filename and page from storage. Missing or unmatched quotes produce an insufficient-evidence response. A matching quote cannot guarantee the model interpreted it correctly. Each question is independent.
 
 Tested on Windows with Python 3.14 and Node.js 24. From the project root, start the API in PowerShell.
 
@@ -46,7 +52,7 @@ Run the model download once with internet access and curl. The pinned MiniLM tok
 
 `POST /api/search` accepts a query (up to 200 tokens and 1,000 characters), an optional `document_id` and `top_k` (1–10, default 4). NumPy computes exact cosine similarity over normalized vectors from SQLite. Scores rank passages and do not measure answer confidence. Search scans every eligible vector, so latency grows with collection size.
 
-## Planned MVP 1 architecture
+## MVP 1 architecture
 
 ```mermaid
 flowchart TD
@@ -67,7 +73,7 @@ flowchart TD
     F --> I
 ```
 
-**Proposed stack** — Python, FastAPI, React, TypeScript, Tailwind CSS, PyPDF, MiniLM via ONNX Runtime, SQLite and Ollama.
+**Stack** — Python, FastAPI, React, TypeScript, Tailwind CSS, PyPDF, MiniLM via ONNX Runtime, SQLite and Ollama.
 
 ## Design decisions
 
