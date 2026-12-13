@@ -1,4 +1,4 @@
-﻿import Search from './Search'
+﻿import ChatPanel from './ChatPanel'
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './style.css'
@@ -75,14 +75,14 @@ function Workspace() {
   }
 
   return <main className="min-h-screen bg-[#f7f7f2] px-5 py-9 text-stone-900">
-    <section className="mx-auto max-w-3xl">
+    <section className="mx-auto max-w-5xl">
       <header className="flex items-center justify-between border-b border-stone-300 pb-5">
         <strong>Research Assistant</strong>
         <button disabled={!!busy} onClick={refresh} className="text-sm text-teal-900 underline underline-offset-4">Refresh library</button>
       </header>
-      <h1 className="mt-12 font-serif text-5xl tracking-tight">Document library</h1>
-      <p className="mt-3 text-stone-600">Upload files to extract text and create local embeddings. Files stay on this computer.</p>
-      <Search key={docs.map(d => d.id + d.chunk_count).join()} documents={docs} disabled={!!busy} />
+      <h1 className="mt-12 font-serif text-5xl tracking-tight">Research workspace</h1>
+      <p className="mt-3 text-stone-600">Ask follow-up questions or search your local document library.</p>
+      <ChatPanel key={docs.map(d => d.id + d.chunk_count).join()} documents={docs} disabled={!!busy} />
       <input hidden multiple ref={input} type="file" accept=".pdf,.txt" onChange={e => {
         upload(Array.from(e.target.files ?? []))
         e.target.value = ''
@@ -121,7 +121,7 @@ function Workspace() {
             else void run('Loading text…', async () => setPreview({id: doc.id, pages: await request<Page[]>('/' + doc.id)}))
           }}>{preview?.id === doc.id ? 'Close' : 'View text'}</button>
           <button disabled={!!busy} className="text-red-800" onClick={() => {
-            if (confirm('Delete ' + doc.name + ' and its extracted text from this library?')) {
+            if (confirm('Delete ' + doc.name + ' and its text? Saved chat answers will remain, but their citations will be unavailable.')) {
               void run('Deleting…', async () => {
                 await send('/' + doc.id, {method: 'DELETE'})
                 setDocs(list => list.filter(item => item.id !== doc.id))

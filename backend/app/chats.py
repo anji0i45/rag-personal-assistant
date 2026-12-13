@@ -1,0 +1,101 @@
+from uuid import uuid4
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+
+from .answers import Question, respond
+from .documents import database
+
+router = APIRouter(prefix="/api/chats")
+
+
+class Rename(BaseModel):
+    title: str = Field(min_length=1, max_length=100, pattern=r"\S")
+
+
+class Message(Question):
+    chat_id: str | None = None
+
+
+def require_chat(db, chat_id):
+    chat = db.execute("SELECT * FROM chats WHERE id=?", (chat_id,)).fetchone()
+    if not chat:
+        raise HTTPException(404, "Chat no longer exists.")
+    return dict(chat)
+
+
+@router.get("")
+def chats():
+    with database() as db:
+        return [dict(row) for row in db.execute("SELECT * FROM chats ORDER BY latest DESC")]
+
+
+@router.patch("/{chat_id}")
+def rename(chat_id: str, body: Rename):
+    with database() as db:
+        db.execute("UPDATE chats SET title=? WHERE id=?", (body.title.strip(), chat_id))
+        return require_chat(db, chat_id)
+
+
+@router.delete("/{chat_id}", status_code=204)
+def remove(chat_id: str):
+    with database() as db:
+        if not db.execute("DELETE FROM chats WHERE id=?", (chat_id,)).rowcount:
+            raise HTTPException(404, "Chat no longer exists.")
+
+
+@router.get("/{chat_id}")
+def history(chat_id: str):
+    with database() as db:
+        db.execute("BEGIN")
+        chat = require_chat(db, chat_id)
+        turns = {row["id"]: dict(row, sources=[]) for row in db.execute(
+            "SELECT * FROM turns WHERE chat_id=? ORDER BY id", (chat_id,)
+        )}
+        for row in db.execute("""
+            SELECT s.turn_id, d.name, c.page, c.passage
+            FROM citations s JOIN turns t ON t.id=s.turn_id
+            LEFT JOIN chunks c ON c.document_id=s.document_id AND c.position=s.position
+            LEFT JOIN documents d ON d.id=c.document_id
+            WHERE t.chat_id=? ORDER BY s.rowid""", (chat_id,)):
+            turns[row["turn_id"]]["sources"].append(dict(row))
+        return dict(chat, turns=list(turns.values()))
+
+
+@router.post("")
+def send(body: Message):
+    chat_id = body.chat_id or uuid4().hex
+    context = []
+    previous = None
+    if body.chat_id is not None:
+        with database() as db:
+            previous = require_chat(db, chat_id)["latest"]
+            rows = db.execute("""
+                SELECT question, answer, scope FROM turns t WHERE chat_id=?
+                AND NOT EXISTS (SELECT 1 FROM citations WHERE turn_id=t.id AND document_id IS NULL)
+                ORDER BY id DESC LIMIT 3""", (chat_id,))
+            for row in rows.fetchall():
+                if row["scope"] != body.document_id:
+                    break
+                context.append({"question": row["question"][:180], "answer": row["answer"][:280]})
+
+    # Release SQLite before inference. Recheck the chat and sources before saving.
+    result = respond(body, list(reversed(context)))
+    with database() as db:
+        db.execute("BEGIN IMMEDIATE")
+        if body.chat_id is None:
+            db.execute("INSERT INTO chats(id,title) VALUES (?,?)", (chat_id, body.query[:60]))
+        elif require_chat(db, chat_id)["latest"] != previous:
+            raise HTTPException(409, "The conversation changed. Reopen it and retry.")
+        turn = db.execute(
+            "INSERT INTO turns(chat_id,question,answer,scope) VALUES (?,?,?,?)",
+            (chat_id, body.query, result["answer"], body.document_id),
+        ).lastrowid
+        for hit in result["sources"]:
+            if not db.execute("SELECT 1 FROM chunks WHERE document_id=? AND position=?",
+                              (hit["document_id"], hit["position"])).fetchone():
+                raise HTTPException(409, "A source was deleted. Ask again.")
+            db.execute("INSERT INTO citations VALUES (?,?,?)",
+                       (turn, hit["document_id"], hit["position"]))
+        db.execute("UPDATE chats SET latest=? WHERE id=?", (turn, chat_id))
+    return history(chat_id)

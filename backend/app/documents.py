@@ -32,6 +32,16 @@ def database():
             embedding BLOB NOT NULL CHECK(length(embedding) = 1536), model TEXT,
             PRIMARY KEY(document_id, position)
         )""")
+        db.execute("""CREATE TABLE IF NOT EXISTS chats (
+            id TEXT PRIMARY KEY, title TEXT NOT NULL, latest INTEGER)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS turns (
+            id INTEGER PRIMARY KEY, chat_id TEXT REFERENCES chats(id) ON DELETE CASCADE,
+            question TEXT NOT NULL, answer TEXT NOT NULL, scope TEXT)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS citations (
+            turn_id INTEGER REFERENCES turns(id) ON DELETE CASCADE,
+            document_id TEXT, position INTEGER,
+            FOREIGN KEY(document_id, position) REFERENCES chunks(document_id, position)
+            ON DELETE SET NULL)""")
         yield db
 
 

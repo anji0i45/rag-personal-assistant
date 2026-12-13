@@ -1,8 +1,8 @@
 ﻿# RAG Personal Assistant
 
-**Current focus | MVP 1 — Personal AI Research Assistant (local answers with citations)**
+**Current focus | MVP 1 — Personal AI Research Assistant (persistent conversations with citations)**
 
-Ask questions across personal PDFs and check each answer against the original page. The first version will run locally and show the supporting passage, filename and page number. When the documents lack evidence, the assistant should say so.
+Ask questions across personal PDFs and check each answer against the original page. The assistant runs locally and shows the supporting passage, filename and page number. When the documents lack evidence, the assistant should say so.
 
 ## Product roadmap
 
@@ -14,13 +14,19 @@ Ask questions across personal PDFs and check each answer against the original pa
 
 ## Run locally
 
-Phase 5 adds local answers with numbered sources. Upload `sample.txt`, choose **Ask AI** and try **What technical skills does Mira have?** Open a citation to compare the answer with the original passage. Switch to **Search passages** to view ranked excerpts directly. For older files, select **Index document** first.
+Phase 6 adds saved chats and follow-up questions. Upload `sample.txt`, choose **Ask AI** and try **What technical skills does Mira have?** Open a citation to compare the answer with the original passage. Switch to **Search passages** to view ranked excerpts directly. For older files, select **Index document** first.
 
 ### Local answer generation
 
 Install [Ollama](https://ollama.com/download), start it and run `ollama pull qwen2.5:1.5b` once. The API uses the local server at `127.0.0.1:11434`. Passage search also works without Ollama. The first answer can take longer while the model loads.
 
-`POST /api/ask` accepts the same query and optional document ID as search, with up to four passages. The model drafts an answer and supporting quotes. The backend checks that each quote occurs in a retrieved passage and looks up the filename and page from storage. Missing or unmatched quotes produce an insufficient-evidence response. A matching quote cannot guarantee the model interpreted it correctly. Each question is independent.
+`POST /api/ask` accepts the same query and optional document ID as search, with up to four passages. The model drafts an answer and supporting quotes. The backend checks that each quote occurs in a retrieved passage and looks up the filename and page from storage. Missing or unmatched quotes produce an insufficient-evidence response. A matching quote cannot guarantee the model interpreted it correctly. The standalone ask endpoint is stateless.
+
+### Conversation memory
+
+**Ask AI** uses `POST /api/chats`. Ask **Where does Mira Rao work?**, then **When did she join?** The last three eligible exchanges from the same conversation and document scope help interpret references. Each answer still needs evidence from current documents.
+
+Use **+ New chat** to start fresh or select a saved conversation to resume it. Rename or delete the selected conversation from its header. Chats are saved in local, unencrypted SQLite storage. Deleting a document removes its citation text and excludes affected turns from context. Saved questions and answers remain until you delete the conversation. Deleting a chat leaves the library intact.
 
 Tested on Windows with Python 3.14 and Node.js 24. From the project root, start the API in PowerShell.
 
