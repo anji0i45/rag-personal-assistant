@@ -1,4 +1,4 @@
-﻿# RAG Personal Assistant
+﻿# Petal | RAG Personal Assistant
 
 **Current focus | MVP 1 — Personal AI Research Assistant (persistent conversations with citations)**
 
@@ -14,7 +14,7 @@ Ask questions across personal PDFs and check each answer against the original pa
 
 ## Run locally
 
-Phase 6 adds saved chats and follow-up questions. Upload `sample.txt`, choose **Ask AI** and try **What technical skills does Mira have?** Open a citation to compare the answer with the original passage. Switch to **Search passages** to view ranked excerpts directly. For older files, select **Index document** first.
+Select **Upload files**, add `sample.txt`, close the library and try **What technical skills does Mira have?** Open a citation to compare the answer with the original passage. Select **Search passages** in the sidebar to view ranked excerpts directly. For older files, select **Index document** first.
 
 ### Local answer generation
 
@@ -26,7 +26,7 @@ Install [Ollama](https://ollama.com/download), start it and run `ollama pull qwe
 
 **Ask AI** uses `POST /api/chats`. Ask **Where does Mira Rao work?**, then **When did she join?** The last three eligible exchanges from the same conversation and document scope help interpret references. Each answer still needs evidence from current documents.
 
-Use **+ New chat** to start fresh or select a saved conversation to resume it. Rename or delete the selected conversation from its header. Chats are saved in local, unencrypted SQLite storage. Deleting a document removes its citation text and excludes affected turns from context. Saved questions and answers remain until you delete the conversation. Deleting a chat leaves the library intact.
+Use **New chat** to start fresh or select a saved conversation to resume it. Rename or delete the selected conversation from its header. Chats are saved in local, unencrypted SQLite storage. Deleting a document removes its citation text and excludes affected turns from context. Saved questions and answers remain until you delete the conversation. Deleting a chat leaves the library intact.
 
 Tested on Windows with Python 3.14 and Node.js 24. From the project root, start the API in PowerShell.
 
@@ -87,7 +87,23 @@ flowchart TD
 - Use the same embedding model for passages and questions so their vectors can be compared.
 - Map references to stored file and page metadata so readers can open the original evidence.
 
-## How to measure success
+## Local evaluation
 
-Test with questions that have known source pages and questions the documents cannot answer. Track how often the correct page appears in the top four results, whether each citation supports its claim and how often the assistant correctly reports missing evidence.
+[View the 14 cases and results](backend/results.json) · [Evaluation script](backend/evaluate.py)
 
+| Check | Result |
+| --- | --- |
+| Expected page ranked first | 10/10 |
+| Answer contained expected terms and cited only the expected page | 9/10 |
+| Correctly declined questions missing evidence | 4/4 |
+| Median search time | 10.14 ms |
+| Median time including retrieval and generation | 2.65 s |
+
+This small synthetic benchmark uses two PDFs and two text files with ten short passages. Each answerable question has one supporting page. One date question retrieved the correct page but the model omitted its quote, so Petal withheld the answer. Term and page checks cannot establish full factual accuracy. Timings depend on hardware and model state.
+
+Run from `backend` after setup. The script uses a temporary database and replaces the local results file. The retrieval-only run skips Ollama.
+
+```powershell
+.venv\Scripts\python evaluate.py
+.venv\Scripts\python evaluate.py --retrieval-only
+```

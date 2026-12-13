@@ -1,0 +1,282 @@
+{
+  "model": "qwen2.5:1.5b",
+  "encoder": "all-MiniLM-L6-v2:1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "metrics": {
+    "answerable": 10,
+    "missing": 4,
+    "top1": 10,
+    "top4": 10,
+    "median_search_ms": 10.14,
+    "term_matches": 9,
+    "correct_page": 9,
+    "grounded_matches": 9,
+    "abstentions": 4,
+    "median_seconds": 2.645
+  },
+  "cases": [
+    {
+      "query": "When did Mira Rao start working at Juniper Field Labs?",
+      "expected": "team.pdf",
+      "page": 1,
+      "rank": 1,
+      "terms": [
+        "April",
+        "2023"
+      ],
+      "search_ms": 7.07,
+      "seconds": 3.28,
+      "answer": "April 2023",
+      "citations": [
+        [
+          "team.pdf",
+          1
+        ]
+      ],
+      "abstained": false,
+      "matched": true,
+      "correct_page": true
+    },
+    {
+      "query": "Which tools does Mira use for forecasting?",
+      "expected": "team.pdf",
+      "page": 2,
+      "rank": 1,
+      "terms": [
+        "Python",
+        "SQL"
+      ],
+      "search_ms": 8.34,
+      "seconds": 2.67,
+      "answer": "Python and SQL",
+      "citations": [
+        [
+          "team.pdf",
+          2
+        ]
+      ],
+      "abstained": false,
+      "matched": true,
+      "correct_page": true
+    },
+    {
+      "query": "When was Ravi Shah hired?",
+      "expected": "team.pdf",
+      "page": 3,
+      "rank": 1,
+      "terms": [
+        "July",
+        "2021"
+      ],
+      "search_ms": 15.42,
+      "seconds": 2.32,
+      "answer": "I couldn't find enough evidence in the retrieved passages.",
+      "citations": [],
+      "abstained": true,
+      "matched": false,
+      "correct_page": false
+    },
+    {
+      "query": "Which programming language does Ravi use?",
+      "expected": "team.pdf",
+      "page": 4,
+      "rank": 1,
+      "terms": [
+        "Rust"
+      ],
+      "search_ms": 8.39,
+      "seconds": 2.62,
+      "answer": "Rust",
+      "citations": [
+        [
+          "team.pdf",
+          4
+        ]
+      ],
+      "abstained": false,
+      "matched": true,
+      "correct_page": true
+    },
+    {
+      "query": "Who runs the Willow warehouse?",
+      "expected": "operations.pdf",
+      "page": 1,
+      "rank": 1,
+      "terms": [
+        "Kavya Sen"
+      ],
+      "search_ms": 12.59,
+      "seconds": 3.0,
+      "answer": "Kavya Sen",
+      "citations": [
+        [
+          "operations.pdf",
+          1
+        ]
+      ],
+      "abstained": false,
+      "matched": true,
+      "correct_page": true
+    },
+    {
+      "query": "Where is the Birch warehouse located?",
+      "expected": "operations.pdf",
+      "page": 2,
+      "rank": 1,
+      "terms": [
+        "Jaipur"
+      ],
+      "search_ms": 23.75,
+      "seconds": 2.67,
+      "answer": "Jaipur",
+      "citations": [
+        [
+          "operations.pdf",
+          2
+        ]
+      ],
+      "abstained": false,
+      "matched": true,
+      "correct_page": true
+    },
+    {
+      "query": "By what percentage did Coral cut stockouts?",
+      "expected": "operations.pdf",
+      "page": 3,
+      "rank": 1,
+      "terms": [
+        "12"
+      ],
+      "search_ms": 9.11,
+      "seconds": 2.85,
+      "answer": "12%",
+      "citations": [
+        [
+          "operations.pdf",
+          3
+        ]
+      ],
+      "abstained": false,
+      "matched": true,
+      "correct_page": true
+    },
+    {
+      "query": "Which day is the library closed?",
+      "expected": "library.txt",
+      "page": 1,
+      "rank": 1,
+      "terms": [
+        "Friday"
+      ],
+      "search_ms": 27.08,
+      "seconds": 2.49,
+      "answer": "Friday",
+      "citations": [
+        [
+          "library.txt",
+          1
+        ]
+      ],
+      "abstained": false,
+      "matched": true,
+      "correct_page": true
+    },
+    {
+      "query": "What is Mira Rao's favorite sport?",
+      "expected": null,
+      "page": null,
+      "rank": null,
+      "terms": [],
+      "search_ms": 7.46,
+      "seconds": 1.96,
+      "answer": "I couldn't find enough evidence in the retrieved passages.",
+      "citations": [],
+      "abstained": true,
+      "matched": false,
+      "correct_page": false
+    },
+    {
+      "query": "What is the street address of the Birch warehouse?",
+      "expected": null,
+      "page": null,
+      "rank": null,
+      "terms": [],
+      "search_ms": 8.79,
+      "seconds": 2.1,
+      "answer": "I couldn't find enough evidence in the retrieved passages.",
+      "citations": [],
+      "abstained": true,
+      "matched": false,
+      "correct_page": false
+    },
+    {
+      "query": "How much did the engineering retreat cost?",
+      "expected": null,
+      "page": null,
+      "rank": null,
+      "terms": [],
+      "search_ms": 16.71,
+      "seconds": 1.9,
+      "answer": "I couldn't find enough evidence in the retrieved passages.",
+      "citations": [],
+      "abstained": true,
+      "matched": false,
+      "correct_page": false
+    },
+    {
+      "query": "Who manages the Birch warehouse?",
+      "expected": "operations.pdf",
+      "page": 2,
+      "rank": 1,
+      "terms": [
+        "Adil Khan"
+      ],
+      "search_ms": 10.4,
+      "seconds": 2.89,
+      "answer": "Adil Khan",
+      "citations": [
+        [
+          "operations.pdf",
+          2
+        ]
+      ],
+      "abstained": false,
+      "matched": true,
+      "correct_page": true
+    },
+    {
+      "query": "Where do engineers go for their annual retreat?",
+      "expected": "travel.txt",
+      "page": 1,
+      "rank": 1,
+      "terms": [
+        "Mysuru"
+      ],
+      "search_ms": 9.89,
+      "seconds": 2.86,
+      "answer": "Mysuru",
+      "citations": [
+        [
+          "travel.txt",
+          1
+        ]
+      ],
+      "abstained": false,
+      "matched": true,
+      "correct_page": true
+    },
+    {
+      "query": "How many employees work at Juniper Field Labs?",
+      "expected": null,
+      "page": null,
+      "rank": null,
+      "terms": [],
+      "search_ms": 17.05,
+      "seconds": 2.31,
+      "answer": "I couldn't find enough evidence in the retrieved passages.",
+      "citations": [],
+      "abstained": true,
+      "matched": false,
+      "correct_page": false
+    }
+  ]
+}
