@@ -20,6 +20,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Build local images
+        env:
+          BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
         run: docker compose build
       - name: Start and test the stack
         run: |
@@ -36,8 +38,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          for image in ghcr.io/anji0i45/petal-api ghcr.io/anji0i45/petal-web; do
+          status=0
+          for image in ghcr.io/anji0i45/petal-web ghcr.io/anji0i45/petal-api; do
             docker tag "$image:main" "$image:$GITHUB_SHA"
-            docker push "$image:$GITHUB_SHA"
-            docker push "$image:main"
+            if ! docker push --platform linux/amd64 "$image:main"; then
+              echo "::error::Could not publish $image"
+              status=1
+              continue
+            fi
+            docker push --platform linux/amd64 "$image:$GITHUB_SHA" || status=1
           done
+          exit "$status"
