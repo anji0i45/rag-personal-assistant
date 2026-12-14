@@ -1,0 +1,212 @@
+{
+  "cases": [
+    {
+      "n": 7,
+      "q": "What was the direct cost at the Mysuru hub in Q3 2026?",
+      "ms": 9847,
+      "answer": "INR 621,075",
+      "labels": [
+        "[1] Linden-Loop-2026.pdf · Page 55"
+      ],
+      "streamed_drafts": 10,
+      "sources": [
+        {
+          "turn_id": 1,
+          "name": "Linden-Loop-2026.pdf",
+          "page": 55,
+          "passage": "LINDEN LOOP    /    REGIONAL PERFORMANCE FY 2026\nMysuru hub   /   Q3 2026\nACTUAL    /    Rohan Bhat, site manager    /    Laptop Service\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 55   /   60\nSITE LEDGER\nCompleted repairs 845\nRepeat visits 32\nService revenue INR 887,250\nDirect cost INR 621,075\nMANAGER NOTE\nA campus collection drive increased intake.\nMysuru completed 845 repairs in Q3 2026. The laptop service team handled 211 of\nthese jobs through partner counters.\nREPORTING BASIS\nClosed quarter. Revenue excludes taxes and refundable deposits."
+        }
+      ],
+      "hits": [
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 55,
+          "position": 54,
+          "passage": "LINDEN LOOP    /    REGIONAL PERFORMANCE FY 2026\nMysuru hub   /   Q3 2026\nACTUAL    /    Rohan Bhat, site manager    /    Laptop Service\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 55   /   60\nSITE LEDGER\nCompleted repairs 845\nRepeat visits 32\nService revenue INR 887,250\nDirect cost INR 621,075\nMANAGER NOTE\nA campus collection drive increased intake.\nMysuru completed 845 repairs in Q3 2026. The laptop service team handled 211 of\nthese jobs through partner counters.\nREPORTING BASIS\nClosed quarter. Revenue excludes taxes and refundable deposits.",
+          "score": 0.4478638768196106
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 56,
+          "position": 55,
+          "passage": "LINDEN LOOP    /    REGIONAL PERFORMANCE FY 2026\nMysuru hub   /   Q4 2026\nPLAN    /    Rohan Bhat, site manager    /    Laptop Service\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 56   /   60\nSITE LEDGER\nCompleted repairs 940\nRepeat visits 34\nService revenue INR 987,000\nDirect cost INR 690,900\nMANAGER NOTE\nSchedule additional staff for the college break.\nMysuru plans to complete 940 repairs in Q4 2026. The laptop service team expects\nto handle 235 of these jobs through partner counters.\nREPORTING BASIS\nForecast only. Exclude these figures from actuals.",
+          "score": 0.4424237012863159
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 53,
+          "position": 52,
+          "passage": "LINDEN LOOP    /    REGIONAL PERFORMANCE FY 2026\nMysuru hub   /   Q1 2026\nACTUAL    /    Rohan Bhat, site manager    /    Laptop Service\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 53   /   60\nSITE LEDGER\nCompleted repairs 660\nRepeat visits 27\nService revenue INR 693,000\nDirect cost INR 485,100\nMANAGER NOTE\nThe first two laptop benches opened in February.\nMysuru completed 660 repairs in Q1 2026. The laptop service team handled 165 of\nthese jobs through partner counters.\nREPORTING BASIS\nClosed quarter. Revenue excludes taxes and refundable deposits.",
+          "score": 0.4358441233634949
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 54,
+          "position": 53,
+          "passage": "LINDEN LOOP    /    REGIONAL PERFORMANCE FY 2026\nMysuru hub   /   Q2 2026\nACTUAL    /    Rohan Bhat, site manager    /    Laptop Service\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 54   /   60\nSITE LEDGER\nCompleted repairs 720\nRepeat visits 28\nService revenue INR 756,000\nDirect cost INR 529,200\nMANAGER NOTE\nThree technicians completed advanced diagnostics.\nMysuru completed 720 repairs in Q2 2026. The laptop service team handled 180 of\nthese jobs through partner counters.\nREPORTING BASIS\nClosed quarter. Revenue excludes taxes and refundable deposits.",
+          "score": 0.43343836069107056
+        }
+      ]
+    },
+    {
+      "n": 8,
+      "q": "Who sponsored Project Marigold and how many mobile desks were operating at the September review?",
+      "ms": 8816,
+      "answer": "Chief Operating Officer Meera Sen",
+      "labels": [
+        "[1] Linden-Loop-2026.pdf · Page 58"
+      ],
+      "streamed_drafts": 6,
+      "sources": [
+        {
+          "turn_id": 2,
+          "name": "Linden-Loop-2026.pdf",
+          "page": 58,
+          "passage": "LINDEN LOOP    /    CHANGE REGISTER FY 2026\nProject Marigold close note\nProgramme office    /    Signed record    /    LL-058\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 58   /   60\nDECISION\nCumulative spending on Project Marigold reached INR 365,000 on 30 September\n2026. This includes store onboarding, training and trial equipment across the pilot\nstores.\nSCOPE AND EXCEPTIONS\nNo purchase orders remain open. The original rollout budget still applies. No\nadditional funding was approved during the September review.\nFOLLOW-UP\nNine mobile desks are operating. Finalise the October coaching calendar before\nthe next steering review. Project Jasmine has a separate ledger."
+        }
+      ],
+      "hits": [
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 58,
+          "position": 57,
+          "passage": "LINDEN LOOP    /    CHANGE REGISTER FY 2026\nProject Marigold close note\nProgramme office    /    Signed record    /    LL-058\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 58   /   60\nDECISION\nCumulative spending on Project Marigold reached INR 365,000 on 30 September\n2026. This includes store onboarding, training and trial equipment across the pilot\nstores.\nSCOPE AND EXCEPTIONS\nNo purchase orders remain open. The original rollout budget still applies. No\nadditional funding was approved during the September review.\nFOLLOW-UP\nNine mobile desks are operating. Finalise the October coaching calendar before\nthe next steering review. Project Jasmine has a separate ledger.",
+          "score": 0.5349931716918945
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 12,
+          "position": 11,
+          "passage": "LINDEN LOOP    /    OPERATING RULES FY 2026\nProject Marigold charter\nProgramme office    /    Operating standard    /    LL-012\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 12   /   60\nSTANDARD\nProject Marigold has an approved rollout budget of INR 480,000. The programme\nsponsor is Chief Operating Officer Meera Sen. The pilot tests mobile repair desks\nat partner stores.\nSCOPE AND EXCEPTIONS\nOnly store onboarding, technician training and trial equipment count against the\nrollout budget. Normal hub operating expenses stay in the quarterly accounts.\nFOLLOW-UP\nThe sponsor reviews variances monthly. Remaining headroom equals the\napproved rollout budget less cumulative spending. A change in scope needs a\nsigned steering decision.",
+          "score": 0.3960180878639221
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 56,
+          "position": 55,
+          "passage": "LINDEN LOOP    /    REGIONAL PERFORMANCE FY 2026\nMysuru hub   /   Q4 2026\nPLAN    /    Rohan Bhat, site manager    /    Laptop Service\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 56   /   60\nSITE LEDGER\nCompleted repairs 940\nRepeat visits 34\nService revenue INR 987,000\nDirect cost INR 690,900\nMANAGER NOTE\nSchedule additional staff for the college break.\nMysuru plans to complete 940 repairs in Q4 2026. The laptop service team expects\nto handle 235 of these jobs through partner counters.\nREPORTING BASIS\nForecast only. Exclude these figures from actuals.",
+          "score": 0.23112863302230835
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 53,
+          "position": 52,
+          "passage": "LINDEN LOOP    /    REGIONAL PERFORMANCE FY 2026\nMysuru hub   /   Q1 2026\nACTUAL    /    Rohan Bhat, site manager    /    Laptop Service\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 53   /   60\nSITE LEDGER\nCompleted repairs 660\nRepeat visits 27\nService revenue INR 693,000\nDirect cost INR 485,100\nMANAGER NOTE\nThe first two laptop benches opened in February.\nMysuru completed 660 repairs in Q1 2026. The laptop service team handled 165 of\nthese jobs through partner counters.\nREPORTING BASIS\nClosed quarter. Revenue excludes taxes and refundable deposits.",
+          "score": 0.22688837349414825
+        }
+      ]
+    },
+    {
+      "n": 9,
+      "q": "What is the personal mobile number of the Orchid outage escalation owner?",
+      "ms": 3411,
+      "answer": "I couldn't find enough evidence in the retrieved passages.",
+      "labels": [],
+      "streamed_drafts": 0,
+      "sources": [],
+      "hits": [
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 59,
+          "position": 58,
+          "passage": "LINDEN LOOP    /    CHANGE REGISTER FY 2026\nOrchid escalation register\nPartner operations    /    Signed record    /    LL-059\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 59   /   60\nDECISION\nThe escalation owner for the Orchid partner outage is Kavya Menon. The reference\nnumber is ORC-7142. The incident was logged on 14 October 2026 at 09:20 IST.\nSCOPE AND EXCEPTIONS\nThe affected counters may issue paper receipts until reconciliation is complete.\nOnly the escalation owner can authorize the return to normal receipt processing.\nFOLLOW-UP\nThe initial review found delayed synchronization at two collection counters. The\nnext status update is due at 15:30 IST. The register contains no personal contact\ndetails.",
+          "score": 0.5830787420272827
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 2,
+          "position": 1,
+          "passage": "LINDEN LOOP    /    READER GUIDE FY 2026\nFinding the right record\nIssued 15 October 2026    /    Calendar year    /    Amounts in INR\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 02   /   60\n03 - 06 Accountability and reporting conventions\n07 - 13 Spending rules and programme charters\n14 - 19 Staffing, training and inventory\n20 - 28 Suppliers, customer service and quality\n29 - 32 Planning and close procedures\n33 - 56 Regional scorecards, four quarters per hub\n57 - 60 Amendments and signed programme records\nThe network repairs consumer electronics through walk-in hubs and partner\ncounters. This edition includes closed results through September. Later signed\namendments take precedence only within their stated location and dates.\nHub index: Pune 33, Jaipur 37, Kochi 41, Indore 45, Surat 49, Mysuru 53. All\nnames, accounts and operating events are fictional.",
+          "score": 0.3057072162628174
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 60,
+          "position": 59,
+          "passage": "LINDEN LOOP    /    CHANGE REGISTER FY 2026\nJasmine acceptance record\nProgramme office    /    Signed record    /    LL-060\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 60   /   60\nDECISION\nProject Jasmine passed acceptance on 29 September 2026 with 17 partner\ncounters issuing digital receipts. Pilot spending totalled INR 382,000 at\nacceptance.\nSCOPE AND EXCEPTIONS\nOnly counters that produced a customer receipt and a matching ledger entry were\ncounted. Two additional counters remain in staff training and are excluded.\nFOLLOW-UP\nThe programme sponsor accepted the milestone. Send the invoice register to\nAccounts Payable and archive the counter sign-offs with the rollout charter.",
+          "score": 0.27952131628990173
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 3,
+          "position": 2,
+          "passage": "LINDEN LOOP    /    OPERATING RULES FY 2026\nWho owns a customer case?\nService desk    /    Operating standard    /    LL-003\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 03   /   60\nSTANDARD\nThe intake adviser owns the ticket until a technician accepts the device in the\nrepair queue. A courier scan alone does not transfer responsibility.\nSCOPE AND EXCEPTIONS\nDuring a site transfer the sending hub keeps ownership until the receiving hub\nrecords the serial number. Escalate a missing handover after one working day.\nFOLLOW-UP\nShift leads reconcile open transfers at 17:30 IST. Attach the last scan and the\nreceiving desk's acknowledgement to the transfer register.",
+          "score": 0.2778974771499634
+        }
+      ]
+    },
+    {
+      "n": 10,
+      "q": "What is the cutoff for Jaipur's partner-store courier route on Saturdays?",
+      "ms": 12565,
+      "answer": "14:30",
+      "labels": [
+        "[1] Linden-Loop-2026.pdf · Page 21"
+      ],
+      "streamed_drafts": 5,
+      "sources": [
+        {
+          "turn_id": 4,
+          "name": "Linden-Loop-2026.pdf",
+          "page": 21,
+          "passage": "LINDEN LOOP    /    OPERATING RULES FY 2026\nCourier collections\nLogistics    /    Operating standard    /    LL-021\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 21   /   60\nSTANDARD\nStandard collections close at 16:00 on working days. Drivers collect sealed transfer\ncartons from the assigned dock and sign a manifest before departure.\nSCOPE AND EXCEPTIONS\nJaipur's partner-store route closes at 14:30 on Saturdays. This earlier cutoff does\nnot change the Saturday counter opening hours.\nFOLLOW-UP\nLate cartons move to the next manifest. Reconcile the physical carton count with\nthe driver receipt before marking the route complete."
+        }
+      ],
+      "hits": [
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 21,
+          "position": 20,
+          "passage": "LINDEN LOOP    /    OPERATING RULES FY 2026\nCourier collections\nLogistics    /    Operating standard    /    LL-021\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 21   /   60\nSTANDARD\nStandard collections close at 16:00 on working days. Drivers collect sealed transfer\ncartons from the assigned dock and sign a manifest before departure.\nSCOPE AND EXCEPTIONS\nJaipur's partner-store route closes at 14:30 on Saturdays. This earlier cutoff does\nnot change the Saturday counter opening hours.\nFOLLOW-UP\nLate cartons move to the next manifest. Reconcile the physical carton count with\nthe driver receipt before marking the route complete.",
+          "score": 0.5410348176956177
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 37,
+          "position": 36,
+          "passage": "LINDEN LOOP    /    REGIONAL PERFORMANCE FY 2026\nJaipur hub   /   Q1 2026\nACTUAL    /    Farah Ali, site manager    /    Partner Collections\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 37   /   60\nSITE LEDGER\nCompleted repairs 880\nRepeat visits 44\nService revenue INR 748,000\nDirect cost INR 523,600\nMANAGER NOTE\nCourier staff combined two low-volume routes.\nJaipur completed 880 repairs in Q1 2026. The partner collections team handled\n220 of these jobs through partner counters.\nREPORTING BASIS\nClosed quarter. Revenue excludes taxes and refundable deposits.",
+          "score": 0.41352468729019165
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 40,
+          "position": 39,
+          "passage": "LINDEN LOOP    /    REGIONAL PERFORMANCE FY 2026\nJaipur hub   /   Q4 2026\nPLAN    /    Farah Ali, site manager    /    Partner Collections\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 40   /   60\nSITE LEDGER\nCompleted repairs 1,100\nRepeat visits 47\nService revenue INR 935,000\nDirect cost INR 654,500\nMANAGER NOTE\nIncrease weekend capacity before the winter campaign.\nJaipur plans to complete 1,100 repairs in Q4 2026. The partner collections team\nexpects to handle 275 of these jobs through partner counters.\nREPORTING BASIS\nForecast only. Exclude these figures from actuals.",
+          "score": 0.40022513270378113
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 38,
+          "position": 37,
+          "passage": "LINDEN LOOP    /    REGIONAL PERFORMANCE FY 2026\nJaipur hub   /   Q2 2026\nACTUAL    /    Farah Ali, site manager    /    Partner Collections\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 38   /   60\nSITE LEDGER\nCompleted repairs 930\nRepeat visits 44\nService revenue INR 790,500\nDirect cost INR 553,350\nMANAGER NOTE\nSaturday collection moved to the earlier slot.\nJaipur completed 930 repairs in Q2 2026. The partner collections team handled\n232 of these jobs through partner counters.\nREPORTING BASIS\nClosed quarter. Revenue excludes taxes and refundable deposits.",
+          "score": 0.3872404098510742
+        }
+      ]
+    }
+  ],
+  "upload": {
+    "id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+    "name": "Linden-Loop-2026.pdf",
+    "size": 87059,
+    "page_count": 60,
+    "chunk_count": 60,
+    "ui_ms": 2227,
+    "http_ms": 2178
+  }
+}

@@ -1,0 +1,323 @@
+{
+  "cases": [
+    {
+      "n": 1,
+      "q": "Who owns the Orchid partner outage escalation, and what is its reference number?",
+      "ms": 17255,
+      "answer": "Kavya Menon",
+      "labels": [
+        "[1] Linden-Loop-2026.pdf · Page 59"
+      ],
+      "streamed_drafts": 5,
+      "sources": [
+        {
+          "turn_id": 1,
+          "name": "Linden-Loop-2026.pdf",
+          "page": 59,
+          "passage": "LINDEN LOOP    /    CHANGE REGISTER FY 2026\nOrchid escalation register\nPartner operations    /    Signed record    /    LL-059\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 59   /   60\nDECISION\nThe escalation owner for the Orchid partner outage is Kavya Menon. The reference\nnumber is ORC-7142. The incident was logged on 14 October 2026 at 09:20 IST.\nSCOPE AND EXCEPTIONS\nThe affected counters may issue paper receipts until reconciliation is complete.\nOnly the escalation owner can authorize the return to normal receipt processing.\nFOLLOW-UP\nThe initial review found delayed synchronization at two collection counters. The\nnext status update is due at 15:30 IST. The register contains no personal contact\ndetails."
+        }
+      ],
+      "hits": [
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 59,
+          "position": 58,
+          "passage": "LINDEN LOOP    /    CHANGE REGISTER FY 2026\nOrchid escalation register\nPartner operations    /    Signed record    /    LL-059\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 59   /   60\nDECISION\nThe escalation owner for the Orchid partner outage is Kavya Menon. The reference\nnumber is ORC-7142. The incident was logged on 14 October 2026 at 09:20 IST.\nSCOPE AND EXCEPTIONS\nThe affected counters may issue paper receipts until reconciliation is complete.\nOnly the escalation owner can authorize the return to normal receipt processing.\nFOLLOW-UP\nThe initial review found delayed synchronization at two collection counters. The\nnext status update is due at 15:30 IST. The register contains no personal contact\ndetails.",
+          "score": 0.6321776509284973
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 2,
+          "position": 1,
+          "passage": "LINDEN LOOP    /    READER GUIDE FY 2026\nFinding the right record\nIssued 15 October 2026    /    Calendar year    /    Amounts in INR\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 02   /   60\n03 - 06 Accountability and reporting conventions\n07 - 13 Spending rules and programme charters\n14 - 19 Staffing, training and inventory\n20 - 28 Suppliers, customer service and quality\n29 - 32 Planning and close procedures\n33 - 56 Regional scorecards, four quarters per hub\n57 - 60 Amendments and signed programme records\nThe network repairs consumer electronics through walk-in hubs and partner\ncounters. This edition includes closed results through September. Later signed\namendments take precedence only within their stated location and dates.\nHub index: Pune 33, Jaipur 37, Kochi 41, Indore 45, Surat 49, Mysuru 53. All\nnames, accounts and operating events are fictional.",
+          "score": 0.3020816445350647
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 60,
+          "position": 59,
+          "passage": "LINDEN LOOP    /    CHANGE REGISTER FY 2026\nJasmine acceptance record\nProgramme office    /    Signed record    /    LL-060\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 60   /   60\nDECISION\nProject Jasmine passed acceptance on 29 September 2026 with 17 partner\ncounters issuing digital receipts. Pilot spending totalled INR 382,000 at\nacceptance.\nSCOPE AND EXCEPTIONS\nOnly counters that produced a customer receipt and a matching ledger entry were\ncounted. Two additional counters remain in staff training and are excluded.\nFOLLOW-UP\nThe programme sponsor accepted the milestone. Send the invoice register to\nAccounts Payable and archive the counter sign-offs with the rollout charter.",
+          "score": 0.28269386291503906
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 8,
+          "position": 7,
+          "passage": "LINDEN LOOP    /    OPERATING RULES FY 2026\nParts purchase approvals\nProcurement    /    Operating standard    /    LL-008\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 08   /   60\nSTANDARD\nThe ordinary purchase limit for a hub manager is INR 25,000 per order. Larger\norders require approval from the procurement director before dispatch.\nSCOPE AND EXCEPTIONS\nFor an emergency parts order during a documented outage, a hub manager may\napprove up to INR 40,000 without prior director approval. This exception requires\nan incident ticket.\nFOLLOW-UP\nAttach the outage ticket and two supplier quotes to the order. Send the signed\nexception record to Procurement by noon on the next working day.",
+          "score": 0.28186067938804626
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "q": "During a documented outage, what is the emergency parts order limit for a hub manager without prior director approval?",
+      "ms": 18150,
+      "answer": "INR 40,000",
+      "labels": [
+        "[1] Linden-Loop-2026.pdf · Page 8"
+      ],
+      "streamed_drafts": 9,
+      "sources": [
+        {
+          "turn_id": 2,
+          "name": "Linden-Loop-2026.pdf",
+          "page": 8,
+          "passage": "LINDEN LOOP    /    OPERATING RULES FY 2026\nParts purchase approvals\nProcurement    /    Operating standard    /    LL-008\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 08   /   60\nSTANDARD\nThe ordinary purchase limit for a hub manager is INR 25,000 per order. Larger\norders require approval from the procurement director before dispatch.\nSCOPE AND EXCEPTIONS\nFor an emergency parts order during a documented outage, a hub manager may\napprove up to INR 40,000 without prior director approval. This exception requires\nan incident ticket.\nFOLLOW-UP\nAttach the outage ticket and two supplier quotes to the order. Send the signed\nexception record to Procurement by noon on the next working day."
+        }
+      ],
+      "hits": [
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 8,
+          "position": 7,
+          "passage": "LINDEN LOOP    /    OPERATING RULES FY 2026\nParts purchase approvals\nProcurement    /    Operating standard    /    LL-008\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 08   /   60\nSTANDARD\nThe ordinary purchase limit for a hub manager is INR 25,000 per order. Larger\norders require approval from the procurement director before dispatch.\nSCOPE AND EXCEPTIONS\nFor an emergency parts order during a documented outage, a hub manager may\napprove up to INR 40,000 without prior director approval. This exception requires\nan incident ticket.\nFOLLOW-UP\nAttach the outage ticket and two supplier quotes to the order. Send the signed\nexception record to Procurement by noon on the next working day.",
+          "score": 0.6625753045082092
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 3,
+          "position": 2,
+          "passage": "LINDEN LOOP    /    OPERATING RULES FY 2026\nWho owns a customer case?\nService desk    /    Operating standard    /    LL-003\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 03   /   60\nSTANDARD\nThe intake adviser owns the ticket until a technician accepts the device in the\nrepair queue. A courier scan alone does not transfer responsibility.\nSCOPE AND EXCEPTIONS\nDuring a site transfer the sending hub keeps ownership until the receiving hub\nrecords the serial number. Escalate a missing handover after one working day.\nFOLLOW-UP\nShift leads reconcile open transfers at 17:30 IST. Attach the last scan and the\nreceiving desk's acknowledgement to the transfer register.",
+          "score": 0.40547189116477966
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 20,
+          "position": 19,
+          "passage": "LINDEN LOOP    /    OPERATING RULES FY 2026\nSupplier scorecard\nVendor relations    /    Operating standard    /    LL-020\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 20   /   60\nSTANDARD\nA preferred supplier must deliver at least 96 percent of shipments on time and\nkeep defects below 2 percent across the last quarter. Both conditions must be met.\nSCOPE AND EXCEPTIONS\nSuppliers with fewer than 20 deliveries remain provisional regardless of\nperformance. A pilot supplier is assessed after its twentieth delivery.\nFOLLOW-UP\nThe vendor analyst documents each exclusion. Late deliveries caused by a hub\nclosure are excluded only when the closure notice predates dispatch.",
+          "score": 0.3555683195590973
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 22,
+          "position": 21,
+          "passage": "LINDEN LOOP    /    OPERATING RULES FY 2026\nTransit damage\nLogistics    /    Operating standard    /    LL-022\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 22   /   60\nSTANDARD\nReport visible courier damage within four hours of delivery. The receiving clerk\nphotographs the seal and outer carton before opening it with a witness.\nSCOPE AND EXCEPTIONS\nFor concealed damage discovered during bench intake, file the report within 24\nhours and include the original delivery scan. Preserve the packaging for inspection.\nFOLLOW-UP\nThe claims officer enters a provisional loss against the route. Final responsibility is\nassigned only after the courier and sending hub have responded.",
+          "score": 0.3494066596031189
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "q": "What Pune hotel cap applies for a domestic business stay on 15 November 2026?",
+      "ms": 17728,
+      "answer": "INR 4,600 per night including tax",
+      "labels": [
+        "[1] Linden-Loop-2026.pdf · Page 57"
+      ],
+      "streamed_drafts": 12,
+      "sources": [
+        {
+          "turn_id": 3,
+          "name": "Linden-Loop-2026.pdf",
+          "page": 57,
+          "passage": "LINDEN LOOP    /    CHANGE REGISTER FY 2026\nPune lodging amendment\nTravel desk    /    Signed record    /    LL-057\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 57   /   60\nDECISION\nEffective 1 October 2026, the Pune hotel cap for domestic business travel is INR\n4,600 per night including tax. This replaces the Pune rate in the January hotel rate\ncard.\nSCOPE AND EXCEPTIONS\nThe revised cap applies to stays from 1 October through 31 December 2026. Stays\nbefore October use the original cap even if the claim is filed later. Jaipur rates do\nnot change.\nFOLLOW-UP\nApproved by the regional controller on 27 September 2026. The travel coordinator\nmust split a stay spanning the changeover into separate nightly entries."
+        }
+      ],
+      "hits": [
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 57,
+          "position": 56,
+          "passage": "LINDEN LOOP    /    CHANGE REGISTER FY 2026\nPune lodging amendment\nTravel desk    /    Signed record    /    LL-057\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 57   /   60\nDECISION\nEffective 1 October 2026, the Pune hotel cap for domestic business travel is INR\n4,600 per night including tax. This replaces the Pune rate in the January hotel rate\ncard.\nSCOPE AND EXCEPTIONS\nThe revised cap applies to stays from 1 October through 31 December 2026. Stays\nbefore October use the original cap even if the claim is filed later. Jaipur rates do\nnot change.\nFOLLOW-UP\nApproved by the regional controller on 27 September 2026. The travel coordinator\nmust split a stay spanning the changeover into separate nightly entries.",
+          "score": 0.7313492298126221
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 10,
+          "position": 9,
+          "passage": "LINDEN LOOP    /    OPERATING RULES FY 2026\nHotel rate card\nTravel desk    /    Operating standard    /    LL-010\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 10   /   60\nSTANDARD\nFrom 1 January 2026, the standard Pune hotel cap is INR 3,200 per night including\ntax. The standard Jaipur hotel cap is INR 2,800 per night. These limits apply to\ndomestic business travel.\nSCOPE AND EXCEPTIONS\nThe travel desk may book a higher rate only against a dated regional amendment\nor a written exception signed before check-in. Use the stay date, not the date of\nbooking.\nFOLLOW-UP\nRetain the folio and business purpose with the claim. Meals and optional room\nupgrades are outside the lodging allowance.",
+          "score": 0.7081733345985413
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 2,
+          "position": 1,
+          "passage": "LINDEN LOOP    /    READER GUIDE FY 2026\nFinding the right record\nIssued 15 October 2026    /    Calendar year    /    Amounts in INR\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 02   /   60\n03 - 06 Accountability and reporting conventions\n07 - 13 Spending rules and programme charters\n14 - 19 Staffing, training and inventory\n20 - 28 Suppliers, customer service and quality\n29 - 32 Planning and close procedures\n33 - 56 Regional scorecards, four quarters per hub\n57 - 60 Amendments and signed programme records\nThe network repairs consumer electronics through walk-in hubs and partner\ncounters. This edition includes closed results through September. Later signed\namendments take precedence only within their stated location and dates.\nHub index: Pune 33, Jaipur 37, Kochi 41, Indore 45, Surat 49, Mysuru 53. All\nnames, accounts and operating events are fictional.",
+          "score": 0.46822184324264526
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 36,
+          "position": 35,
+          "passage": "LINDEN LOOP    /    REGIONAL PERFORMANCE FY 2026\nPune hub   /   Q4 2026\nPLAN    /    Rhea Malik, site manager    /    Display Replacement\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 36   /   60\nSITE LEDGER\nCompleted repairs 1,460\nRepeat visits 66\nService revenue INR 1,168,000\nDirect cost INR 817,600\nMANAGER NOTE\nReserve two extra benches for holiday returns.\nPune plans to complete 1,460 repairs in Q4 2026. The display replacement team\nexpects to handle 365 of these jobs through partner counters.\nREPORTING BASIS\nForecast only. Exclude these figures from actuals.",
+          "score": 0.4085569381713867
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "q": "Which two different Pune hotel caps applied in September and November 2026, respectively?",
+      "ms": 5715,
+      "answer": "I couldn't find enough evidence in the retrieved passages.",
+      "labels": [],
+      "streamed_drafts": 56,
+      "sources": [],
+      "hits": [
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 57,
+          "position": 56,
+          "passage": "LINDEN LOOP    /    CHANGE REGISTER FY 2026\nPune lodging amendment\nTravel desk    /    Signed record    /    LL-057\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 57   /   60\nDECISION\nEffective 1 October 2026, the Pune hotel cap for domestic business travel is INR\n4,600 per night including tax. This replaces the Pune rate in the January hotel rate\ncard.\nSCOPE AND EXCEPTIONS\nThe revised cap applies to stays from 1 October through 31 December 2026. Stays\nbefore October use the original cap even if the claim is filed later. Jaipur rates do\nnot change.\nFOLLOW-UP\nApproved by the regional controller on 27 September 2026. The travel coordinator\nmust split a stay spanning the changeover into separate nightly entries.",
+          "score": 0.6153101921081543
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 10,
+          "position": 9,
+          "passage": "LINDEN LOOP    /    OPERATING RULES FY 2026\nHotel rate card\nTravel desk    /    Operating standard    /    LL-010\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 10   /   60\nSTANDARD\nFrom 1 January 2026, the standard Pune hotel cap is INR 3,200 per night including\ntax. The standard Jaipur hotel cap is INR 2,800 per night. These limits apply to\ndomestic business travel.\nSCOPE AND EXCEPTIONS\nThe travel desk may book a higher rate only against a dated regional amendment\nor a written exception signed before check-in. Use the stay date, not the date of\nbooking.\nFOLLOW-UP\nRetain the folio and business purpose with the claim. Meals and optional room\nupgrades are outside the lodging allowance.",
+          "score": 0.5617964267730713
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 2,
+          "position": 1,
+          "passage": "LINDEN LOOP    /    READER GUIDE FY 2026\nFinding the right record\nIssued 15 October 2026    /    Calendar year    /    Amounts in INR\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 02   /   60\n03 - 06 Accountability and reporting conventions\n07 - 13 Spending rules and programme charters\n14 - 19 Staffing, training and inventory\n20 - 28 Suppliers, customer service and quality\n29 - 32 Planning and close procedures\n33 - 56 Regional scorecards, four quarters per hub\n57 - 60 Amendments and signed programme records\nThe network repairs consumer electronics through walk-in hubs and partner\ncounters. This edition includes closed results through September. Later signed\namendments take precedence only within their stated location and dates.\nHub index: Pune 33, Jaipur 37, Kochi 41, Indore 45, Surat 49, Mysuru 53. All\nnames, accounts and operating events are fictional.",
+          "score": 0.46062031388282776
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 36,
+          "position": 35,
+          "passage": "LINDEN LOOP    /    REGIONAL PERFORMANCE FY 2026\nPune hub   /   Q4 2026\nPLAN    /    Rhea Malik, site manager    /    Display Replacement\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 36   /   60\nSITE LEDGER\nCompleted repairs 1,460\nRepeat visits 66\nService revenue INR 1,168,000\nDirect cost INR 817,600\nMANAGER NOTE\nReserve two extra benches for holiday returns.\nPune plans to complete 1,460 repairs in Q4 2026. The display replacement team\nexpects to handle 365 of these jobs through partner counters.\nREPORTING BASIS\nForecast only. Exclude these figures from actuals.",
+          "score": 0.3663790822029114
+        }
+      ]
+    },
+    {
+      "n": 5,
+      "q": "How much of Project Marigold's approved rollout budget remained after its September spending?",
+      "ms": 13832,
+      "answer": "365,000",
+      "labels": [
+        "[1] Linden-Loop-2026.pdf · Page 58"
+      ],
+      "streamed_drafts": 7,
+      "sources": [
+        {
+          "turn_id": 5,
+          "name": "Linden-Loop-2026.pdf",
+          "page": 58,
+          "passage": "LINDEN LOOP    /    CHANGE REGISTER FY 2026\nProject Marigold close note\nProgramme office    /    Signed record    /    LL-058\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 58   /   60\nDECISION\nCumulative spending on Project Marigold reached INR 365,000 on 30 September\n2026. This includes store onboarding, training and trial equipment across the pilot\nstores.\nSCOPE AND EXCEPTIONS\nNo purchase orders remain open. The original rollout budget still applies. No\nadditional funding was approved during the September review.\nFOLLOW-UP\nNine mobile desks are operating. Finalise the October coaching calendar before\nthe next steering review. Project Jasmine has a separate ledger."
+        }
+      ],
+      "hits": [
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 58,
+          "position": 57,
+          "passage": "LINDEN LOOP    /    CHANGE REGISTER FY 2026\nProject Marigold close note\nProgramme office    /    Signed record    /    LL-058\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 58   /   60\nDECISION\nCumulative spending on Project Marigold reached INR 365,000 on 30 September\n2026. This includes store onboarding, training and trial equipment across the pilot\nstores.\nSCOPE AND EXCEPTIONS\nNo purchase orders remain open. The original rollout budget still applies. No\nadditional funding was approved during the September review.\nFOLLOW-UP\nNine mobile desks are operating. Finalise the October coaching calendar before\nthe next steering review. Project Jasmine has a separate ledger.",
+          "score": 0.5531313419342041
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 12,
+          "position": 11,
+          "passage": "LINDEN LOOP    /    OPERATING RULES FY 2026\nProject Marigold charter\nProgramme office    /    Operating standard    /    LL-012\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 12   /   60\nSTANDARD\nProject Marigold has an approved rollout budget of INR 480,000. The programme\nsponsor is Chief Operating Officer Meera Sen. The pilot tests mobile repair desks\nat partner stores.\nSCOPE AND EXCEPTIONS\nOnly store onboarding, technician training and trial equipment count against the\nrollout budget. Normal hub operating expenses stay in the quarterly accounts.\nFOLLOW-UP\nThe sponsor reviews variances monthly. Remaining headroom equals the\napproved rollout budget less cumulative spending. A change in scope needs a\nsigned steering decision.",
+          "score": 0.49598002433776855
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 13,
+          "position": 12,
+          "passage": "LINDEN LOOP    /    OPERATING RULES FY 2026\nProject Jasmine charter\nProgramme office    /    Operating standard    /    LL-013\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 13   /   60\nSTANDARD\nProject Jasmine has an approved rollout budget of INR 420,000. The programme\nsponsor is Finance Director Ishaan Paul. The pilot tests a digital receipt service for\ncollection partners.\nSCOPE AND EXCEPTIONS\nThis budget covers receipt printers and integration fees. It excludes mobile repair\ndesks and all training funded by Marigold. No transfer between the pilots is\npermitted.\nFOLLOW-UP\nThe September milestone requires 15 partner counters to issue receipts. Submit a\nsample receipt from each participating site before claiming completion.",
+          "score": 0.23966945707798004
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 5,
+          "position": 4,
+          "passage": "LINDEN LOOP    /    OPERATING RULES FY 2026\nQuarter definitions\nFinancial planning    /    Operating standard    /    LL-005\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 05   /   60\nSTANDARD\nThe 2026 operating year follows the calendar year. Q1 runs January to March, Q2\nApril to June, Q3 July to September and Q4 October to December. All amounts are\nIndian rupees.\nSCOPE AND EXCEPTIONS\nQ4 figures in this edition are planning targets. Q1 through Q3 are closed actuals.\nNever add a target to a total described as actual expenditure.\nFOLLOW-UP\nUse the quarter of service completion for output counts. Use the invoice approval\ndate for supplier payments. Differences are reconciled in the next close.",
+          "score": 0.22661404311656952
+        }
+      ]
+    },
+    {
+      "n": 6,
+      "q": "How many more repairs did the Pune hub complete in Q3 2026 than in Q2 2026?",
+      "ms": 32437,
+      "answer": "110",
+      "labels": [
+        "[1] Linden-Loop-2026.pdf · Page 35",
+        "[2] Linden-Loop-2026.pdf · Page 34"
+      ],
+      "streamed_drafts": 3,
+      "sources": [
+        {
+          "turn_id": 6,
+          "name": "Linden-Loop-2026.pdf",
+          "page": 35,
+          "passage": "LINDEN LOOP    /    REGIONAL PERFORMANCE FY 2026\nPune hub   /   Q3 2026\nACTUAL    /    Rhea Malik, site manager    /    Display Replacement\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 35   /   60\nSITE LEDGER\nCompleted repairs 1,350\nRepeat visits 64\nService revenue INR 1,080,000\nDirect cost INR 756,000\nMANAGER NOTE\nThe partner desk moved to a larger pickup bay.\nPune completed 1,350 repairs in Q3 2026. The display replacement team handled\n337 of these jobs through partner counters.\nREPORTING BASIS\nClosed quarter. Revenue excludes taxes and refundable deposits."
+        },
+        {
+          "turn_id": 6,
+          "name": "Linden-Loop-2026.pdf",
+          "page": 34,
+          "passage": "LINDEN LOOP    /    REGIONAL PERFORMANCE FY 2026\nPune hub   /   Q2 2026\nACTUAL    /    Rhea Malik, site manager    /    Display Replacement\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 34   /   60\nSITE LEDGER\nCompleted repairs 1,240\nRepeat visits 62\nService revenue INR 992,000\nDirect cost INR 694,400\nMANAGER NOTE\nA second panel supplier joined in May.\nPune completed 1,240 repairs in Q2 2026. The display replacement team handled\n310 of these jobs through partner counters.\nREPORTING BASIS\nClosed quarter. Revenue excludes taxes and refundable deposits."
+        }
+      ],
+      "hits": [
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 36,
+          "position": 35,
+          "passage": "LINDEN LOOP    /    REGIONAL PERFORMANCE FY 2026\nPune hub   /   Q4 2026\nPLAN    /    Rhea Malik, site manager    /    Display Replacement\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 36   /   60\nSITE LEDGER\nCompleted repairs 1,460\nRepeat visits 66\nService revenue INR 1,168,000\nDirect cost INR 817,600\nMANAGER NOTE\nReserve two extra benches for holiday returns.\nPune plans to complete 1,460 repairs in Q4 2026. The display replacement team\nexpects to handle 365 of these jobs through partner counters.\nREPORTING BASIS\nForecast only. Exclude these figures from actuals.",
+          "score": 0.5339182615280151
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 2,
+          "position": 1,
+          "passage": "LINDEN LOOP    /    READER GUIDE FY 2026\nFinding the right record\nIssued 15 October 2026    /    Calendar year    /    Amounts in INR\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 02   /   60\n03 - 06 Accountability and reporting conventions\n07 - 13 Spending rules and programme charters\n14 - 19 Staffing, training and inventory\n20 - 28 Suppliers, customer service and quality\n29 - 32 Planning and close procedures\n33 - 56 Regional scorecards, four quarters per hub\n57 - 60 Amendments and signed programme records\nThe network repairs consumer electronics through walk-in hubs and partner\ncounters. This edition includes closed results through September. Later signed\namendments take precedence only within their stated location and dates.\nHub index: Pune 33, Jaipur 37, Kochi 41, Indore 45, Surat 49, Mysuru 53. All\nnames, accounts and operating events are fictional.",
+          "score": 0.5150536298751831
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 35,
+          "position": 34,
+          "passage": "LINDEN LOOP    /    REGIONAL PERFORMANCE FY 2026\nPune hub   /   Q3 2026\nACTUAL    /    Rhea Malik, site manager    /    Display Replacement\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 35   /   60\nSITE LEDGER\nCompleted repairs 1,350\nRepeat visits 64\nService revenue INR 1,080,000\nDirect cost INR 756,000\nMANAGER NOTE\nThe partner desk moved to a larger pickup bay.\nPune completed 1,350 repairs in Q3 2026. The display replacement team handled\n337 of these jobs through partner counters.\nREPORTING BASIS\nClosed quarter. Revenue excludes taxes and refundable deposits.",
+          "score": 0.5086895823478699
+        },
+        {
+          "document_id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+          "name": "Linden-Loop-2026.pdf",
+          "page": 34,
+          "position": 33,
+          "passage": "LINDEN LOOP    /    REGIONAL PERFORMANCE FY 2026\nPune hub   /   Q2 2026\nACTUAL    /    Rhea Malik, site manager    /    Display Replacement\nINTERNAL    /    FICTIONAL COMPANY    +    DEMO DATA 34   /   60\nSITE LEDGER\nCompleted repairs 1,240\nRepeat visits 62\nService revenue INR 992,000\nDirect cost INR 694,400\nMANAGER NOTE\nA second panel supplier joined in May.\nPune completed 1,240 repairs in Q2 2026. The display replacement team handled\n310 of these jobs through partner counters.\nREPORTING BASIS\nClosed quarter. Revenue excludes taxes and refundable deposits.",
+          "score": 0.507143497467041
+        }
+      ]
+    }
+  ],
+  "upload": {
+    "id": "1f6406885fc4fba35936686d0b834847bffc68cb9537e35e8aa7e7896b6ecfb9",
+    "name": "Linden-Loop-2026.pdf",
+    "size": 87059,
+    "page_count": 60,
+    "chunk_count": 60,
+    "ui_ms": 2291,
+    "http_ms": 2238
+  }
+}

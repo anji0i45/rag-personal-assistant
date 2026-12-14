@@ -2,11 +2,15 @@
 
 Ask questions across PDFs, spreadsheets, slides and images. Petal runs retrieval and generation on your computer and lets you expand each citation to inspect the original passage. It saves conversations, supports follow-up questions and can export a transcript.
 
-## Watch the walkthrough (1 min 50 sec)
+## Watch Petal answer questions about a 60-page handbook (48 seconds)
 
-Follow a fictional employee profile from upload to a cited answer. See how Petal handles follow-ups, missing evidence, passage search, saved conversations and transcript export.
+Which hotel rate applies after a policy change? How many more repairs did Pune complete in Q3? Watch Petal cite the revised policy, compare two quarterly reports and decline to guess a missing phone number.
 
-![Petal walkthrough showing document upload, source checks, follow-up questions, search and chat export](docs/previews/petal-demo.gif)
+[![Petal indexes a 60-page PDF, compares repair totals across two cited pages and flags missing evidence](docs/field-test/Petal.gif)](docs/field-test/Petal.mp4)
+
+[View the MP4](docs/field-test/Petal.mp4) | [Try the sample PDF](docs/field-test/Linden-Loop-2026.pdf) | [See all 10 questions and results](docs/field-test/README.md)
+
+The demo shows three successful examples from a local test, with wait times shortened. Petal answered 5 of 10 questions correctly on the first attempt and 6 of 10 after retrying one timeout.
 
 [Desktop](docs/previews/petal-desktop.png) · [Mobile](docs/previews/petal-mobile.png) · [Evaluation results](backend/results.json) · [Container builds](https://github.com/anji0i45/rag-personal-assistant/actions/workflows/containers.yml)
 
