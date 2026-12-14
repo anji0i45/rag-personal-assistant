@@ -1,0 +1,8 @@
+**
+!Dockerfile
+!requirements.lock
+!download_model.py
+!start.py
+!app/
+!app/*.py
+app/__pycache__/

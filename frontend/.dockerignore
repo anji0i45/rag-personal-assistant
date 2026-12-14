@@ -1,0 +1,11 @@
+**
+!Dockerfile
+!package*.json
+!index.html
+!src/
+!src/*.tsx
+!src/*.ts
+!src/*.css
+!tsconfig.json
+!vite.config.js
+!nginx.conf

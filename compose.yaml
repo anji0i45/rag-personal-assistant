@@ -1,0 +1,53 @@
+name: petal
+services:
+  ollama:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+  api:
+    image: ghcr.io/anji0i45/petal-api:main
+    build: ./backend
+    platform: linux/amd64
+    environment:
+      PETAL_OLLAMA_URL: http://ollama:11434
+    depends_on:
+      ollama:
+        condition: service_healthy
+    volumes:
+      - library:/opt/petal/data/uploads
+      - embeddings:/opt/petal/data/minilm
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/health"]
+      interval: 5s
+      timeout: 4s
+      start_period: 30m
+      retries: 12
+    restart: unless-stopped
+  web:
+    image: ghcr.io/anji0i45/petal-web:main
+    build: ./frontend
+    platform: linux/amd64
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/api/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+    restart: unless-stopped
+
+volumes:
+  library:
+  embeddings:
+  ollama-models:

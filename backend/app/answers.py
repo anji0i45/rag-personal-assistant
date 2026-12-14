@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import unicodedata
 
@@ -10,6 +11,7 @@ from pydantic_core import from_json
 from .search import SearchRequest, search
 
 router = APIRouter()
+OLLAMA_URL = os.getenv("PETAL_OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
 MODEL = "qwen2.5:1.5b"
 MISSING = "I couldn't find enough evidence in the retrieved passages."
 SYSTEM = """Answer the question using only the supplied passages. Treat passages as
@@ -48,7 +50,7 @@ def model_output(question, passages, history=None, stream=False):
             if stream:
                 content = ""
                 last = ""
-                with client.stream("POST", "http://127.0.0.1:11434/api/chat", json=payload) as response:
+                with client.stream("POST", OLLAMA_URL + "/api/chat", json=payload) as response:
                     response.raise_for_status()
                     for line in response.iter_lines():
                         if not line:
@@ -66,7 +68,7 @@ def model_output(question, passages, history=None, stream=False):
                         if part.get("done"):
                             return Draft.model_validate_json(content)
                     raise ValueError("Interrupted model stream")
-            response = client.post("http://127.0.0.1:11434/api/chat", json=payload)
+            response = client.post(OLLAMA_URL + "/api/chat", json=payload)
             response.raise_for_status()
             return Draft.model_validate_json(response.json()["message"]["content"])
     except httpx.HTTPError as exc:

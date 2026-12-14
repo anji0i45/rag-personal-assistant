@@ -2,7 +2,7 @@ import httpx
 from fastapi import FastAPI
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .answers import MODEL
+from .answers import MODEL, OLLAMA_URL
 from .embeddings import ROOT
 from .guard import LocalRequests
 
@@ -31,7 +31,7 @@ def status():
     files = all((ROOT / file).is_file() for file in ("model.onnx", "tokenizer.json"))
     try:
         with httpx.Client(timeout=2, trust_env=False) as client:
-            response = client.get("http://127.0.0.1:11434/api/tags")
+            response = client.get(OLLAMA_URL + "/api/tags")
             response.raise_for_status()
             installed = any(m["name"] == MODEL for m in response.json()["models"])
         state = "installed" if installed else "missing"

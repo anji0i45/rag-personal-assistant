@@ -1,0 +1,43 @@
+name: Petal containers
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['backend/**', 'frontend/**', 'compose.yaml', '.github/workflows/containers.yml', 'scripts/smoke.py']
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: petal-containers
+  cancel-in-progress: true
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build local images
+        run: docker compose build
+      - name: Start and test the stack
+        run: |
+          docker compose up -d --no-build --wait --wait-timeout 1200
+          python scripts/smoke.py
+          docker compose down
+          docker compose up -d --no-build --wait --wait-timeout 180
+          python scripts/smoke.py verify
+      - name: Diagnostics
+        if: failure()
+        run: docker compose logs --tail=60
+      - name: Publish the tested images
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for image in ghcr.io/anji0i45/petal-api ghcr.io/anji0i45/petal-web; do
+            docker tag "$image:main" "$image:$GITHUB_SHA"
+            docker push "$image:$GITHUB_SHA"
+            docker push "$image:main"
+          done

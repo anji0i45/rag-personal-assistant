@@ -1,4 +1,4 @@
-﻿import logging
+import logging
 from time import perf_counter
 
 from starlette.datastructures import Headers, MutableHeaders
@@ -8,7 +8,7 @@ from .documents import MAX_BYTES
 
 LOG = logging.getLogger("uvicorn.error")
 ORIGINS = {f"http://{host}:{port}" for host in ("localhost", "127.0.0.1")
-           for port in (5173, 8000)}
+           for port in (5173, 8000, 8080)}
 
 
 class LocalRequests:
