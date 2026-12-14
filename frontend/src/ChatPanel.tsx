@@ -35,6 +35,7 @@ export default function ChatPanel(props: Props) {
   const [list, setList] = useState<Summary[]>([])
   const [chat, setChat] = useState<Chat>()
   const [query, setQuery] = useState('')
+  const [mode, setMode] = useState('auto')
   const [scope, setScope] = useState('')
   const [search, setSearch] = useState(false)
   const [busy, setBusy] = useState(true)
@@ -87,7 +88,7 @@ export default function ChatPanel(props: Props) {
     void run(async () => {
       setDraft('')
       const next = await streamChat({
-        query: query.trim(), chat_id: chat?.id, document_id: scope || null,
+        query: query.trim(), mode, chat_id: chat?.id, document_id: scope || null,
       }, setDraft).finally(() => setDraft(null))
       setChat(next)
       setQuery('')
@@ -177,6 +178,8 @@ export default function ChatPanel(props: Props) {
                   <button className="mb-2 inline-flex items-center gap-2 text-xs text-teal-900" onClick={() => copyAnswer(turn)}>
                     <Copy/>{copied === turn.id ? 'Copied' : 'Copy answer'}
                   </button>
+                  {turn.answer.startsWith('AI guidance (local model') && turn.sources.length > 0 &&
+                    <p className="text-xs">Files used as context. Suggestions come from the model.</p>}
                   {turn.sources.map((source,i) => source.name ?
                     <details key={i}>
                       <summary><FileText/>[{i+1}] {source.name} · {locationLabel(source.name, source.page)}</summary>
@@ -186,18 +189,18 @@ export default function ChatPanel(props: Props) {
               </div>)}
               {draft !== null && <div className="turn">
                 <p className="question">{query}</p>
-                <div className="reply"><Bloom/><div><strong>{draft ? 'Draft - checking sources' : 'Reading your documents...'}</strong><p>{draft}</p></div></div>
+                <div className="reply"><Bloom/><div><strong>{draft?.startsWith('AI guidance') ? 'Writing suggestions...' : draft ? 'Draft - checking sources' : 'Reading your documents...'}</strong><p>{draft}</p></div></div>
               </div>}
             </div>}
             <form className="composer" onSubmit={e => {e.preventDefault(); submit()}}>
               <textarea ref={composer} id="query" aria-label="Question" disabled={locked} rows={2} maxLength={1000}
-                value={query} onChange={e => setQuery(e.target.value)}
+                value={draft === null ? query : ''} onChange={e => setQuery(e.target.value)}
                 onKeyDown={e => { if(e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault()
-                  if (indexed.length) submit()
+                  if (indexed.length || mode !== 'files') submit()
                   else props.library()
                 } }}
-                placeholder={chat ? 'Ask a follow-up…' : 'Ask Petal anything about your files…'}/>
+                placeholder={draft !== null ? 'Checking your documents...' : chat ? 'Ask a follow-up…' : 'Ask Petal anything about your files…'}/>
               <div className="bar">
                 <button type="button" className="icon clip" title="Attach files" aria-label="Attach files" disabled={locked} onClick={props.attach}><Paperclip/></button>
                 <label className="scope"><BookOpen/><span>{indexed.find(d => d.id === scope)?.name || 'All documents'}</span><ChevronDown/>
@@ -206,8 +209,16 @@ export default function ChatPanel(props: Props) {
                     {indexed.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                   </select>
                 </label>
+                <label className="scope shrink-0" title="Auto uses local AI for advice and file search for factual questions">
+                  <span>{mode === 'auto' ? 'Auto' : mode === 'ai' ? 'AI + files' : 'Files only'}</span><ChevronDown/>
+                  <select aria-label="Answer mode" value={mode} onChange={e => setMode(e.target.value)} disabled={locked}>
+                    <option value="auto">Auto</option>
+                    <option value="ai">AI + files</option>
+                    <option value="files">Files only</option>
+                  </select>
+                </label>
                 <button className="send" aria-label="Ask" title="Ask" disabled={locked || !query.trim()}
-                  onClick={e => { if (!indexed.length) {e.preventDefault(); props.library()} }}><ArrowUp/></button>
+                  onClick={e => { if (!indexed.length && mode === 'files') {e.preventDefault(); props.library()} }}><ArrowUp/></button>
               </div>
             </form>
             {empty && <div className="ideas">
@@ -220,7 +231,9 @@ export default function ChatPanel(props: Props) {
                 }}>{i===0 ? <FileText/> : i===1 ? <Sparkles/> : <BookOpen/>}{label}</button>)}
             </div>}
             <p className="hint" role="status">{busy ? 'Working locally…' : props.disabled ? 'Updating library…' :
-              !indexed.length ? 'Upload a document or image to start chatting.' : ''}</p>
+              mode === 'files' ? 'Answers require evidence from your files.' :
+              mode === 'ai' ? 'Local model knowledge and relevant files. No live web search.' :
+              'Auto uses local AI for advice. Choose AI + files for general questions.'}</p>
           </>}
           {error && <p role="alert">{error}</p>}
         </div>
