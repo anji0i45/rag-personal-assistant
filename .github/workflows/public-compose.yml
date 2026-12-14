@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/public-compose.yml', 'deploy/compose.yaml']
+    paths: ['.github/workflows/public-compose.yml', 'deploy/compose.yaml', 'scripts/smoke.py', 'sample.txt']
 permissions:
   contents: read
 jobs:
@@ -31,4 +31,4 @@ jobs:
           python "$GITHUB_WORKSPACE/scripts/smoke.py" verify
       - name: Show startup diagnostics
         if: failure()
-        run: docker compose logs --tail=50
+        run: docker compose -f deploy/compose.yaml logs --tail=50
