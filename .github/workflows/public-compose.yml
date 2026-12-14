@@ -1,0 +1,31 @@
+name: Public Compose smoke test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/public-compose.yml']
+permissions:
+  contents: read
+jobs:
+  clean-install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run the README command without a registry login
+        run: |
+          export DOCKER_CONFIG="$(mktemp -d)"
+          docker compose up -d --wait
+          docker compose ps
+          for image in ghcr.io/anji0i45/petal-api ghcr.io/anji0i45/petal-web; do
+            docker inspect --format '{{json .RepoDigests}}' "$image:main" | grep -F "$image@sha256:"
+          done
+          python scripts/smoke.py
+          docker compose down
+          docker compose up -d --wait
+          python scripts/smoke.py verify
+      - name: Show startup diagnostics
+        if: failure()
+        run: docker compose logs --tail=50

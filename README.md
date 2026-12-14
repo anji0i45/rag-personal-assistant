@@ -1,16 +1,54 @@
-﻿# Petal | RAG Personal Assistant
+# Petal | Local AI research assistant
 
-**Current focus | MVP 1 — Personal AI Research Assistant (persistent conversations with citations)**
+Ask questions across PDFs, spreadsheets, slides and images. Petal runs retrieval and generation on your computer and lets you expand each citation to inspect the original passage. It saves conversations, supports follow-up questions and can export a transcript.
 
-Ask questions across local documents and check each answer against the source. The assistant runs locally and shows the supporting passage, filename and page number. When the documents lack evidence, the assistant should say so.
+![Petal uploading a fictional profile, answering a question about skills and opening the supporting citation](docs/previews/petal-demo.gif)
 
-## Product roadmap
+[Desktop](docs/previews/petal-desktop.png) · [Mobile](docs/previews/petal-mobile.png) · [Evaluation results](backend/results.json) · [Container builds](https://github.com/anji0i45/rag-personal-assistant/actions/workflows/containers.yml)
 
-| Milestone | Status | Scope |
+## Run with Docker Compose
+
+Install [Docker Desktop](https://docs.docker.com/desktop/) with Linux containers or Docker Engine with the Compose v2 plugin. [Download and extract the project](https://github.com/anji0i45/rag-personal-assistant/archive/refs/heads/main.zip) or clone it with Git. In the folder containing `compose.yaml`, run one command.
+
+```sh
+docker compose up -d --wait
+```
+
+Open **[Petal on localhost](http://127.0.0.1:8080)**. The first start pulls the published application images and the official Ollama image, verifies MiniLM and downloads Qwen 2.5 1.5B. This can take several minutes. Follow progress in another terminal with `docker compose logs -f api ollama`. Subsequent starts reuse the weights. No separate Python, Node, Ollama installation, API key or paid inference service is required.
+
+**Try the demo.** Upload [sample.txt](sample.txt), close the library and ask *What technical skills does Mira have?* Expand the source and look for Python, SQL and Power BI. Then ask *Where does she work?* The GIF uses a fictional profile and shortens waiting time.
+
+### System requirements
+
+- Linux AMD64 containers on Windows, macOS or Linux. The tested target is x86-64 Linux. Other CPU architectures may require emulation.
+- Recent Docker Compose v2 with `--wait` support. CPU inference is the default. No GPU required.
+- Suggested starting allocation for Docker is 4 CPU cores, 8 GB RAM and 15 GB free disk, plus space for documents. These are practical estimates, not measured minimums.
+- Internet access during installation and the first model download. A free local TCP port 8080 is required.
+
+### Container images
+
+| Service | Image | Role |
 | --- | --- | --- |
-| **MVP 1 — Personal AI Research Assistant** | Current focus | Upload documents, ask questions and get answers grounded in relevant passages, with file and page citations. |
-| **MVP 2 — Connected Agentic AI Assistant** | Planned next | Connect Google Drive, Slack and Notion, sync content automatically and select the most relevant sources for each question. |
-| **MVP 3 — Enterprise AI Knowledge Assistant** | Future | Add organizational workspaces, employee accounts, admin dashboards, access permissions, data isolation between workspaces and usage analytics. |
+| Web | [`ghcr.io/anji0i45/petal-web:main`](https://github.com/users/anji0i45/packages/container/package/petal-web) | React production build served by Nginx, including streaming API proxy |
+| API | [`ghcr.io/anji0i45/petal-api:main`](https://github.com/users/anji0i45/packages/container/package/petal-api) | FastAPI, SQLite, file readers, OCR and CPU embeddings |
+| Model server | [`ollama/ollama`](https://hub.docker.com/r/ollama/ollama) | Local Qwen inference |
+
+The [publishing workflow](.github/workflows/containers.yml) tests the stack and recreates its containers to verify persistence before pushing the `main` and full Git commit SHA tags. To build locally from your checkout instead, use `docker compose up --build -d --wait`. To update existing images, run `docker compose pull` and repeat the launch command.
+
+### Data and restarts
+
+| Named volume | Contents |
+| --- | --- |
+| `library` | SQLite database with uploaded bytes, extracted text, vectors, chats and citations |
+| `embeddings` | MiniLM tokenizer and ONNX weights |
+| `ollama-models` | Ollama models and local state |
+
+Compose prefixes volumes with the project name. Docker starts with an independent library and leaves any existing native installation untouched. Only the web port is published, bound to loopback. This single-user app stores unencrypted data locally. Keep it off public networks.
+
+- **Stop** with `docker compose down`. Volumes remain.
+- **Resume** with `docker compose up -d --wait`.
+- **Check readiness** with `docker compose ps` and [model status](http://127.0.0.1:8080/api/status). If a download failed, check your connection and run the launch command again.
+- **Avoid `docker compose down -v`** unless you intend to erase the library, chats and downloaded models.
 
 ## Supported uploads
 
@@ -26,7 +64,62 @@ Ask questions across local documents and check each answer against the source. T
 
 Uploads are limited to 10 MiB and 500,000 extracted characters each. PDFs allow 300 pages, with up to 25 pages requiring OCR. Tables allow 25,000 rows and 512 columns. Use modern, unlocked, macro-free Office files. Embedded images in Office files are not transcribed. Check **View text** for OCR mistakes, especially on blurry scans.
 
-## Run locally
+## Architecture
+
+```mermaid
+flowchart TD
+    subgraph Indexing
+        A[Document or image upload] --> B[Parse text or run local OCR]
+        B --> C[Split into passages with file and page metadata]
+        C --> D[Embed passages]
+    end
+    D --> E[(SQLite: vectors, text and metadata)]
+    subgraph Question answering
+        F[Question via React and FastAPI] --> G[Embed question]
+        G --> H[Search for similar passages]
+        H --> I[Question and retrieved passages]
+        I --> J[Local LLM via Ollama]
+        J --> K[Answer with source references or insufficient evidence]
+    end
+    E --> H
+    F --> I
+```
+
+**Stack** — Python, FastAPI, React, TypeScript, Tailwind CSS, PyPDF, RapidOCR, MiniLM via ONNX Runtime, SQLite and Ollama.
+
+## Local evaluation
+
+[View the 14 cases and results](backend/results.json) · [Evaluation script](backend/evaluate.py)
+
+| Check | Result |
+| --- | --- |
+| Expected page ranked first | 10/10 |
+| Answer contained expected terms and cited only the expected page | 9/10 |
+| Correctly declined questions missing evidence | 4/4 |
+| Median search time | 9.68 ms |
+| Median time including retrieval and generation | 2.77 s |
+
+This small synthetic benchmark uses two PDFs and two text files with ten short passages. Each answerable question has one supporting page. One date question retrieved the correct page but the model omitted its quote, so Petal withheld the answer. Term and page checks cannot establish full factual accuracy. Timings depend on hardware and model state.
+
+Run from `backend` after the native developer setup below. The script uses a temporary database and replaces the local results file. The retrieval-only run skips Ollama.
+
+```powershell
+.venv\Scripts\python evaluate.py
+.venv\Scripts\python evaluate.py --retrieval-only
+```
+
+## Product roadmap
+
+| Milestone | Status | Scope |
+| --- | --- | --- |
+| **MVP 1 — Personal AI Research Assistant** | Current focus | Upload documents, ask questions and get answers grounded in relevant passages, with file and page citations. |
+| **MVP 2 — Connected Agentic AI Assistant** | Planned next | Connect Google Drive, Slack and Notion, sync content automatically and select the most relevant sources for each question. |
+| **MVP 3 — Enterprise AI Knowledge Assistant** | Future | Add organizational workspaces, employee accounts, admin dashboards, access permissions, data isolation between workspaces and usage analytics. |
+
+<details>
+<summary>Native Windows setup and development notes</summary>
+
+## Run without Docker
 
 Select **Upload files**, add `sample.txt`, close the library and try **What technical skills does Mira have?** Open a citation to compare the answer with the original passage. Select **Search passages** in the sidebar to view ranked excerpts directly. For older files, select **Index document** first.
 
@@ -72,35 +165,6 @@ Run the model download once with internet access and curl. The pinned MiniLM tok
 
 `POST /api/search` accepts a query (up to 200 tokens and 1,000 characters), an optional `document_id` and `top_k` (1–10, default 4). NumPy computes exact cosine similarity over normalized vectors from SQLite. Scores rank passages and do not measure answer confidence. Search scans every eligible vector, so latency grows with collection size.
 
-## MVP 1 architecture
-
-```mermaid
-flowchart TD
-    subgraph Indexing
-        A[Document or image upload] --> B[Parse text or run local OCR]
-        B --> C[Split into passages with file and page metadata]
-        C --> D[Embed passages]
-    end
-    D --> E[(SQLite: vectors, text and metadata)]
-    subgraph Question answering
-        F[Question via React and FastAPI] --> G[Embed question]
-        G --> H[Search for similar passages]
-        H --> I[Question and retrieved passages]
-        I --> J[Local LLM via Ollama]
-        J --> K[Answer with source references or insufficient evidence]
-    end
-    E --> H
-    F --> I
-```
-
-**Stack** — Python, FastAPI, React, TypeScript, Tailwind CSS, PyPDF, RapidOCR, MiniLM via ONNX Runtime, SQLite and Ollama.
-
-## Design decisions
-
-- Index documents on upload so repeated questions can reuse the stored vectors.
-- Use the same embedding model for passages and questions so their vectors can be compared.
-- Map references to stored file and page metadata so readers can open the original evidence.
-
 ## Test the local app
 
 1. Open [model status](http://127.0.0.1:5173/api/status). Expect `embedding_files_present` to be true and `ollama_model` to be `installed`. These check file availability. Use a real question to test inference.
@@ -111,27 +175,8 @@ flowchart TD
 
 ### Local security boundaries
 
-Keep the service bound to loopback. Browser requests use localhost or 127.0.0.1 on ports 5173 and 8000. This is a single-user app without authentication or encryption at rest. Other local programs may access it. Deleting a document leaves saved answers until you delete their chats. Use trusted files. Request limits cannot bound all PDF decompression costs. Explicit instruction patterns are screened before generation, but the filter can miss instructions or exclude legitimate passages. Review citations.
+Keep the service bound to loopback. Browser requests use localhost or 127.0.0.1 on ports 5173, 8000 and 8080. This is a single-user app without authentication or encryption at rest. Other local programs may access it. Deleting a document leaves saved answers until you delete their chats. Use trusted files. Request limits cannot bound all PDF decompression costs. Explicit instruction patterns are screened before generation, but the filter can miss instructions or exclude legitimate passages. Review citations.
 
 Run `.venv\Scripts\python -m pytest -q` from the backend folder for isolated tests. For a ranking-only benchmark, run `.venv\Scripts\python benchmark_search.py`. It times ten warm runs with 4,000 synthetic chunks and a precomputed query vector.
 
-## Local evaluation
-
-[View the 14 cases and results](backend/results.json) · [Evaluation script](backend/evaluate.py)
-
-| Check | Result |
-| --- | --- |
-| Expected page ranked first | 10/10 |
-| Answer contained expected terms and cited only the expected page | 9/10 |
-| Correctly declined questions missing evidence | 4/4 |
-| Median search time | 9.68 ms |
-| Median time including retrieval and generation | 2.77 s |
-
-This small synthetic benchmark uses two PDFs and two text files with ten short passages. Each answerable question has one supporting page. One date question retrieved the correct page but the model omitted its quote, so Petal withheld the answer. Term and page checks cannot establish full factual accuracy. Timings depend on hardware and model state.
-
-Run from `backend` after setup. The script uses a temporary database and replaces the local results file. The retrieval-only run skips Ollama.
-
-```powershell
-.venv\Scripts\python evaluate.py
-.venv\Scripts\python evaluate.py --retrieval-only
-```
+</details>
