@@ -10,17 +10,28 @@ Follow a fictional employee profile from upload to a cited answer. See how Petal
 
 [Desktop](docs/previews/petal-desktop.png) · [Mobile](docs/previews/petal-mobile.png) · [Evaluation results](backend/results.json) · [Container builds](https://github.com/anji0i45/rag-personal-assistant/actions/workflows/containers.yml)
 
-## Run with Docker Compose
+## Run Petal from Docker images
 
-Install [Docker Desktop](https://docs.docker.com/desktop/) with Linux containers or Docker Engine with the Compose v2 plugin. [Download and extract the project](https://github.com/anji0i45/rag-personal-assistant/archive/refs/heads/main.zip) or clone it with Git. In the folder containing `compose.yaml`, run one command.
+You only need **Docker and one YAML file**. The published images already contain Petal's code and dependencies. Compose reads the file to connect the web app, API and Ollama and keep their data between runs.
+
+1. Install and start [Docker Desktop](https://www.docker.com/products/docker-desktop/) in Linux container mode, or use Docker Engine with Compose v2 on Linux.
+2. Create an empty folder called `Petal`. [Save this file as **compose.yaml**](https://raw.githubusercontent.com/anji0i45/rag-personal-assistant/main/deploy/compose.yaml) inside it. If your browser shows text, use **Save As** and check that the filename does not end in `.txt`.
+3. Open PowerShell or Terminal **inside that folder** and run the command below. No repository ZIP, Git, registry login or separate Ollama installation is required.
 
 ```sh
 docker compose up -d --wait
 ```
 
-Open **[Petal on localhost](http://127.0.0.1:8080)**. The first start pulls the published application images and the official Ollama image, verifies MiniLM and downloads Qwen 2.5 1.5B. This can take several minutes. Follow progress in another terminal with `docker compose logs -f api ollama`. Subsequent starts reuse the weights. No separate Python, Node, Ollama installation, API key or paid inference service is required.
+4. When the command finishes, open **[Petal](http://127.0.0.1:8080)**. Upload a document or save [sample.txt](https://raw.githubusercontent.com/anji0i45/rag-personal-assistant/main/sample.txt) and ask *What technical skills does Mira have?* Expand the citation to check the answer.
 
-**Try the demo.** Upload [sample.txt](sample.txt), close the library and ask *What technical skills does Mira have?* Expand the source and look for Python, SQL and Power BI. Then ask *Where does she work?* The GIF uses a fictional profile and shortens waiting time.
+### Why the first start takes a few minutes
+
+Docker pulls three images. Then [Petal's startup script](backend/start.py) checks for the **model weights**, the learned numbers the AI uses to run locally.
+
+- **MiniLM** turns text into searchable vectors. Petal downloads its tokenizer and weights from Hugging Face if missing or damaged, then checks their SHA-256 hashes.
+- **Qwen 2.5 1.5B** writes answers. Petal checks Ollama's installed models and requests a download only if Qwen is missing.
+
+Docker volumes keep both models. Later launches reuse them. To see download progress, run `docker compose logs -f api ollama` in a second terminal in the same folder.
 
 ### System requirements
 
@@ -37,7 +48,9 @@ Open **[Petal on localhost](http://127.0.0.1:8080)**. The first start pulls the 
 | API | [`ghcr.io/anji0i45/petal-api:main`](https://github.com/users/anji0i45/packages/container/package/petal-api) | FastAPI, SQLite, file readers, OCR and CPU embeddings |
 | Model server | [`ollama/ollama`](https://hub.docker.com/r/ollama/ollama) | Local Qwen inference |
 
-The [publishing workflow](.github/workflows/containers.yml) tests the stack and recreates its containers to verify persistence before pushing the `main` and full Git commit SHA tags. To build locally from your checkout instead, use `docker compose up --build -d --wait`. To update existing images, run `docker compose pull` and repeat the launch command.
+**Update images** with `docker compose pull`, then repeat the launch command.
+
+**For developers only** To change the application code, clone the repository and run `docker compose up --build -d --wait` from the repository root. The [root Compose file](compose.yaml) includes build instructions. The [standalone file](deploy/compose.yaml) uses published images only.
 
 ### Data and restarts
 

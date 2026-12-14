@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/public-compose.yml']
+    paths: ['.github/workflows/public-compose.yml', 'deploy/compose.yaml']
 permissions:
   contents: read
 jobs:
@@ -17,15 +17,18 @@ jobs:
       - name: Run the README command without a registry login
         run: |
           export DOCKER_CONFIG="$(mktemp -d)"
+          cd "$(mktemp -d)"
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/deploy/compose.yaml" -o compose.yaml
+          cmp compose.yaml "$GITHUB_WORKSPACE/deploy/compose.yaml"
           docker compose up -d --wait
           docker compose ps
           for image in ghcr.io/anji0i45/petal-api ghcr.io/anji0i45/petal-web; do
             docker inspect --format '{{json .RepoDigests}}' "$image:main" | grep -F "$image@sha256:"
           done
-          python scripts/smoke.py
+          python "$GITHUB_WORKSPACE/scripts/smoke.py"
           docker compose down
           docker compose up -d --wait
-          python scripts/smoke.py verify
+          python "$GITHUB_WORKSPACE/scripts/smoke.py" verify
       - name: Show startup diagnostics
         if: failure()
         run: docker compose logs --tail=50
