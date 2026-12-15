@@ -2,9 +2,11 @@
 import hashlib
 import os
 import time
+import subprocess
 
 import httpx
 
+from app.rerank import provision as provision_reranker
 from app.answers import MODEL, OLLAMA_URL
 from download_model import ROOT, download
 
@@ -31,6 +33,10 @@ def provision():
         download()
         if not valid():
             raise RuntimeError("MiniLM checksum mismatch")
+    try:
+        provision_reranker()
+    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError):
+        print("Reranker unavailable. Hybrid search remains available.")
     with httpx.Client(base_url=OLLAMA_URL, timeout=3600, trust_env=False) as client:
         for attempt in range(3):
             try:

@@ -4,12 +4,14 @@ import { useEffect, useRef, useState } from 'react'
 import { Plus, BookOpen, MessageCircle, Search as Lens, ArrowUp, Paperclip, Upload, ChevronDown, Menu, X, Pencil, Trash2, FileText, Sparkles, ShieldCheck, PanelLeft, Flower2 } from 'lucide-react'
 import { Bloom, Garden } from './Garden'
 import Search from './Search'
+import Connections from './Connections'
 
 type Summary = { id: string; title: string }
-type Source = { name: string | null; page: number; passage: string }
-type Turn = { id: number; question: string; answer: string; scope: string | null; sources: Source[] }
+type Source = { original_url?: string; provider?: string; name: string | null; page: number; passage: string }
+type Turn = { searched?: string; id: number; question: string; answer: string; scope: string | null; sources: Source[] }
 export type Chat = Summary & { turns: Turn[] }
 type Props = {
+  refresh: () => void
   documents: { id: string; name: string; chunk_count: number }[]
   disabled: boolean
   library: () => void
@@ -35,6 +37,9 @@ export default function ChatPanel(props: Props) {
   const [list, setList] = useState<Summary[]>([])
   const [chat, setChat] = useState<Chat>()
   const [query, setQuery] = useState('')
+  const [connections, setConnections] = useState(new URLSearchParams(location.search).has('connected'))
+  const [retrieval, setRetrieval] = useState('hybrid')
+  const providers: Record<string,string> = {upload:'Uploads', drive:'Google Drive', slack:'Slack', notion:'Notion'}
   const [mode, setMode] = useState('auto')
   const [scope, setScope] = useState('')
   const [search, setSearch] = useState(false)
@@ -51,7 +56,7 @@ export default function ChatPanel(props: Props) {
     setError('')
     setSearch(false)
     const previous = next?.turns.at(-1)?.scope
-    setScope(indexed.some(d => d.id === previous) ? previous! : '')
+    setScope((previous && providers[previous]) || indexed.some(d => d.id === previous) ? previous! : '')
     if (next) sessionStorage.setItem('activeChat', next.id)
     else sessionStorage.removeItem('activeChat')
   }
@@ -75,7 +80,7 @@ export default function ChatPanel(props: Props) {
         if (chat) setChat(current)
         else select(current)
       }
-      if (scope && !indexed.some(d => d.id === scope)) setScope('')
+      if (scope && !providers[scope] && !indexed.some(d => d.id === scope)) setScope('')
     })
   }, [libraryKey])
 
@@ -88,7 +93,8 @@ export default function ChatPanel(props: Props) {
     void run(async () => {
       setDraft('')
       const next = await streamChat({
-        query: query.trim(), mode, chat_id: chat?.id, document_id: scope || null,
+        query: query.trim(), mode, retrieval, route_sources: true, chat_id: chat?.id,
+        provider: providers[scope] ? scope : null, document_id: providers[scope] ? null : scope || null,
       }, setDraft).finally(() => setDraft(null))
       setChat(next)
       setQuery('')
@@ -130,6 +136,7 @@ export default function ChatPanel(props: Props) {
   return <div className={'layout' + (drawer ? ' open' : '') + (collapsed ? ' collapsed' : '')}
     onKeyDown={e => { if (e.key === 'Escape') setDrawer(false) }}>
     {drawer && <button className="shade" aria-label="Close menu" onClick={() => setDrawer(false)}/>}
+    {connections && <Connections close={()=>{setConnections(false); window.history.replaceState({},'',location.pathname); props.refresh()}}/>}
     <aside className="rail">
       <div className="brand"><Bloom/>Petal
         <button className="icon mobile" aria-label="Close sidebar" onClick={() => setDrawer(false)}><X/></button>
@@ -137,6 +144,7 @@ export default function ChatPanel(props: Props) {
       <button className="new" disabled={locked} onClick={() => select()}><Plus/>New chat</button>
       <button className={'navItem'+(search ? ' current':'')} onClick={() => {setSearch(true); setDrawer(false)}} disabled={locked}><Lens/>Search passages</button>
       <button className="navItem" onClick={() => {setDrawer(false); props.library()}}><BookOpen/>My library <small>{props.documents.length}</small></button>
+      <button className="navItem" disabled={locked} onClick={()=>{setDrawer(false); setConnections(true)}}><Plus/>Connected apps</button>
       <h2 className="kicker">Recent chats</h2>
       <nav>
         {!list.length && <p>Your conversations will appear here.</p>}
@@ -156,6 +164,9 @@ export default function ChatPanel(props: Props) {
           <button disabled={locked} title="Rename" aria-label="Rename" className="icon" onClick={() => rename(chat)}><Pencil/></button>
           <button disabled={locked} title="Delete chat" aria-label="Delete chat" className="icon" onClick={() => remove(chat)}><Trash2/></button>
         </>}
+        <select className="max-w-28 rounded-full border border-pink-100 p-1 text-xs" aria-label="Chat retrieval" value={retrieval} disabled={locked} onChange={e=>setRetrieval(e.target.value)}>
+          <option value="hybrid">Hybrid</option><option value="reranked">Rerank</option><option value="semantic">Semantic</option>
+        </select>
         <button className="upload" onClick={props.library}><Upload/>Upload<span> files</span></button>
       </header>
       <div className={'canvas'+(empty ? ' welcome':'')}>
@@ -174,6 +185,7 @@ export default function ChatPanel(props: Props) {
               {chat?.turns.map(turn => <div key={turn.id} className="turn">
                 <p className="question">{turn.question}</p>
                 <div className="reply"><Bloom/><div><strong>Petal</strong>
+                  {turn.searched && <small className="block mb-1 text-stone-600">Searched {turn.searched}</small>}
                   <p>{turn.answer}</p>
                   <button className="mb-2 inline-flex items-center gap-2 text-xs text-teal-900" onClick={() => copyAnswer(turn)}>
                     <Copy/>{copied === turn.id ? 'Copied' : 'Copy answer'}
@@ -183,6 +195,7 @@ export default function ChatPanel(props: Props) {
                   {turn.sources.map((source,i) => source.name ?
                     <details key={i}>
                       <summary><FileText/>[{i+1}] {source.name} · {locationLabel(source.name, source.page)}</summary>
+                      {source.original_url && <a className="underline" href={source.original_url} target="_blank" rel="noreferrer">Open original in {providers[source.provider || '']}</a>}
                       <p>{source.passage}</p>
                     </details> : <small key={i}>[{i+1}] Source removed</small>)}
                 </div></div>
@@ -203,9 +216,10 @@ export default function ChatPanel(props: Props) {
                 placeholder={draft !== null ? 'Checking your documents...' : chat ? 'Ask a follow-up…' : 'Ask Petal anything about your files…'}/>
               <div className="bar">
                 <button type="button" className="icon clip" title="Attach files" aria-label="Attach files" disabled={locked} onClick={props.attach}><Paperclip/></button>
-                <label className="scope"><BookOpen/><span>{indexed.find(d => d.id === scope)?.name || 'All documents'}</span><ChevronDown/>
+                <label className="scope"><BookOpen/><span>{providers[scope] || indexed.find(d => d.id === scope)?.name || 'All documents'}</span><ChevronDown/>
                   <select aria-label="Chat scope" value={scope} onChange={e => setScope(e.target.value)} disabled={locked}>
                     <option value="">All documents</option>
+                    {Object.entries(providers).map(([key,name])=><option key={key} value={key}>{name}</option>)}
                     {indexed.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                   </select>
                 </label>

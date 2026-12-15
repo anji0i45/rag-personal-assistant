@@ -1,0 +1,229 @@
+"""One selected resource per provider, single local Petal workspace."""
+import hashlib
+import json
+import os
+import secrets
+import time
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from threading import Lock
+from typing import Literal
+
+import httpx
+from apscheduler.schedulers.background import BackgroundScheduler
+from cryptography.fernet import Fernet
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
+from fastapi.responses import RedirectResponse
+from pydantic import BaseModel, Field
+
+from . import providers
+from .documents import database, extract, MAX_BYTES
+from .embeddings import INDEX_LOCK, MODEL, embed
+
+Provider = Literal["drive", "slack", "notion"]
+router = APIRouter(prefix="/api/connect")
+LOCKS = {p: Lock() for p in providers.AUTH}
+pending = {}
+callback_lock = Lock()
+
+
+class Target(BaseModel):
+    resource: str = Field(pattern=r"^[A-Za-z0-9_-]{3,180}$")
+
+
+def cipher():
+    return Fernet(os.environ["PETAL_TOKEN_KEY"].encode())
+
+
+def configured(provider):
+    try:
+        cipher()
+    except (KeyError, ValueError):
+        return False
+    return bool(providers.config(provider, "ID") and providers.config(provider, "SECRET")
+                and (provider != "slack" or providers.redirect(provider).startswith("https://")))
+
+
+@router.get("")
+def connections():
+    with database() as db:
+        result = []
+        for p in LOCKS:
+            row = db.execute("""SELECT resource, status, checked, retry_after FROM connections
+                                WHERE provider=?""", (p,)).fetchone()
+            count = db.execute("SELECT count(*) FROM source_items WHERE provider=?", (p,)).fetchone()[0]
+            result.append(dict(provider=p, configured=configured(p), count=count,
+                               **(dict(row) if row else {"status": "disconnected"})))
+        return result
+
+
+@router.post("/{provider}/start")
+def start(provider: Provider, target: Target, response: Response):
+    if not configured(provider):
+        raise HTTPException(409, "Configure local OAuth credentials and encryption first.")
+    state = secrets.token_urlsafe(32)
+    with callback_lock:
+        pending[provider] = (state, target.resource, time.monotonic() + 600)
+    response.set_cookie("petal_" + provider, state, httponly=True, samesite="lax",
+                        max_age=600, path=f"/api/connect/{provider}/callback")
+    return {"url": providers.authorize(provider, state)}
+
+
+def purge(db, provider):
+    db.execute("""DELETE FROM documents WHERE id IN
+                  (SELECT document_id FROM source_items WHERE provider=?)""", (provider,))
+
+
+@router.get("/{provider}/callback")
+def callback(provider: Provider, request: Request, state: str, code: str, tasks: BackgroundTasks):
+    with callback_lock:
+        item = pending.get(provider)
+        if (not item or time.monotonic() > item[2] or not state.isascii()
+                or not secrets.compare_digest(item[0], state)
+                or request.cookies.get("petal_" + provider) != state):
+            raise HTTPException(403, "Invalid or expired sign-in. Connect again.")
+        del pending[provider]
+    try:
+        with providers.client() as client:
+            tokens = providers.exchange(client, provider, code)
+        account = secrets.token_hex(16)
+        blob = seal(tokens)
+    except Exception:
+        raise HTTPException(502, "Authorization failed. Check the registered redirect and retry.") from None
+    with LOCKS[provider], database() as db:
+        purge(db, provider)
+        db.execute("""INSERT OR REPLACE INTO connections(provider,account,resource,secret,status)
+                      VALUES(?,?,?,?,'queued')""", (provider, account, item[1], blob))
+    tasks.add_task(sync, provider)
+    return RedirectResponse("/?connected=" + provider, status_code=303,
+                            headers={"Referrer-Policy": "no-referrer"})
+
+
+def seal(tokens):
+    return cipher().encrypt(json.dumps({
+        "access": tokens["access_token"], "refresh": tokens.get("refresh_token"),
+        "expires": time.time() + int(tokens.get("expires_in", 3600)) if tokens.get("expires_in") else 0
+    }).encode())
+
+
+def fetch(row, previous):
+    p = row["provider"]
+    token = json.loads(cipher().decrypt(row["secret"]))
+    with providers.client() as client:
+        if token["expires"] and token["expires"] < time.time() + 90:
+            if not token["refresh"]:
+                raise ValueError("Reconnect")
+            fresh = providers.exchange(client, p, token["refresh"], refresh=True)
+            fresh.setdefault("refresh_token", token["refresh"])
+            with database() as db:
+                db.execute("UPDATE connections SET secret=? WHERE provider=?", (seal(fresh), p))
+            token["access"] = fresh["access_token"]
+        client.headers["Authorization"] = "Bearer " + token["access"]
+        return providers.READ[p](client, row["resource"], previous)
+
+
+def store(row, items, previous):
+    p = row["provider"]
+    stamp = datetime.now(timezone.utc).isoformat()
+    prepared = []
+    for item in items or []:
+        if previous.get(item.key) == item.revision:
+            continue
+        if len(item.content) > MAX_BYTES:
+            raise ValueError("File too large")
+        pages = extract(item.name, item.content)
+        with INDEX_LOCK:
+            chunks = list(embed(pages))
+        if not chunks:
+            raise ValueError("Empty content")
+        # Independent source IDs keep deletion from touching identical personal uploads.
+        key = json.dumps([p, row["account"], item.key, item.revision]).encode()
+        prepared.append((hashlib.sha256(key).hexdigest(), item, pages, chunks))
+    with database() as db:
+        if items is not None:
+            unchanged = {i.key for i in items if previous.get(i.key) == i.revision}
+            for key in previous.keys() - unchanged:
+                db.execute("""DELETE FROM documents WHERE id IN (SELECT document_id FROM source_items
+                              WHERE provider=? AND external_id=?)""", (p, key))
+        for doc, item, pages, chunks in prepared:
+            db.execute("INSERT INTO documents VALUES(?,?,?,?,?,?)",
+                       (doc, item.name, len(item.content), len(pages), json.dumps(pages), item.content))
+            db.execute("INSERT INTO source_items VALUES(?,?,?,?,?,?,?,?)",
+                       (p, row["account"], item.key, doc, item.url, item.revision, item.modified, stamp))
+            db.executemany("INSERT INTO chunks VALUES(?,?,?,?,?,?)",
+                           ((doc, n, page, passage, vector, MODEL)
+                            for n, (page, passage, vector) in enumerate(chunks)))
+        db.execute("UPDATE source_items SET synced_at=? WHERE provider=?", (stamp, p))
+        db.execute("UPDATE connections SET status='ready',checked=?,retry_after=0 WHERE provider=?",
+                   (stamp, p))
+
+
+def sync(provider):
+    lock = LOCKS[provider]
+    if not lock.acquire(blocking=False):
+        return
+    try:
+        with database() as db:
+            row = db.execute("SELECT * FROM connections WHERE provider=?", (provider,)).fetchone()
+            if not row or row["retry_after"] > time.time():
+                return
+            previous = dict(db.execute("SELECT external_id,revision FROM source_items WHERE provider=?",
+                                       (provider,)))
+            db.execute("UPDATE connections SET status='syncing' WHERE provider=?", (provider,))
+        try:
+            store(row, fetch(row, previous), previous)
+        except Exception as exc:
+            # No cached search access after a failed permission check. Never log tokens or URLs.
+            delay, status = 60, "sync failed"
+            if isinstance(exc, httpx.HTTPStatusError):
+                code = exc.response.status_code
+                if code == 429:
+                    value = exc.response.headers.get("Retry-After", "")
+                    delay = max(60, int(value)) if value.isdecimal() and len(value) < 9 else 300
+                    status = "rate limited"
+                elif code in (401, 403, 404):
+                    status = "check access"
+            with database() as db:
+                purge(db, provider)
+                db.execute("UPDATE connections SET status=?, retry_after=? WHERE provider=?",
+                           (status, time.time() + delay, provider))
+    finally:
+        lock.release()
+
+
+@router.post("/{provider}/sync", status_code=202)
+def trigger(provider: Provider, tasks: BackgroundTasks):
+    with database() as db:
+        row = db.execute("SELECT retry_after FROM connections WHERE provider=?", (provider,)).fetchone()
+        if not row:
+            raise HTTPException(404, "Connect this service first.")
+        if row[0] > time.time():
+            raise HTTPException(429, "Please wait for the retry interval.")
+    tasks.add_task(sync, provider)
+    return {"status": "queued"}
+
+
+@router.delete("/{provider}", status_code=204)
+def disconnect(provider: Provider):
+    with callback_lock:
+        pending.pop(provider, None)
+    with LOCKS[provider], database() as db:
+        purge(db, provider)
+        db.execute("DELETE FROM connections WHERE provider=?", (provider,))
+
+
+def scheduled():
+    for p in LOCKS:
+        sync(p)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    scheduler = BackgroundScheduler(timezone="UTC")
+    scheduler.add_job(scheduled, "interval", minutes=15, max_instances=1, coalesce=True,
+                      next_run_time=datetime.now(timezone.utc))
+    scheduler.start()
+    try:
+        yield
+    finally:
+        scheduler.shutdown(wait=True)

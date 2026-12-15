@@ -15,3 +15,7 @@ pillow
 pypdfium2
 rapidocr_onnxruntime
 pydantic-core
+
+langgraph>=1,<2
+APScheduler>=3.11,<4
+cryptography

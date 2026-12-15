@@ -9,6 +9,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, UploadFile
 from pypdf import PdfReader
 
+from .migrations import migrate
 from .formats import MAX_TEXT, SUPPORTED, TEXT, csv_text, extra_pages, scan_pdf
 from .embeddings import INDEX_LOCK, MODEL, embed
 
@@ -47,6 +48,7 @@ def database():
         db.execute("CREATE INDEX IF NOT EXISTS turns_by_chat ON turns(chat_id, id)")
         db.execute("CREATE INDEX IF NOT EXISTS refs_by_turn ON citations(turn_id)")
         db.execute("CREATE INDEX IF NOT EXISTS refs_by_chunk ON citations(document_id, position)")
+        migrate(db)
         yield db
 
 
@@ -113,7 +115,7 @@ def upload(file: UploadFile):
         if db.execute("SELECT 1 FROM documents WHERE id=?", (digest,)).fetchone():
             raise HTTPException(409, "This document is already in your library.")
     pages = extract(name, raw)
-    info = dict(id=digest, name=name, size=len(raw), page_count=len(pages))
+    info = dict(id=digest, provider="upload", name=name, size=len(raw), page_count=len(pages))
     with database() as db:
         result = db.execute(
             """INSERT INTO documents VALUES (?, ?, ?, ?, ?, ?)
@@ -122,6 +124,8 @@ def upload(file: UploadFile):
         )
         if not result.rowcount:
             raise HTTPException(409, "This document is already in your library.")
+        db.execute("""INSERT INTO source_items(provider, account, external_id, document_id)
+                      VALUES ('upload', '', ?, ?)""", (digest, digest))
     info["chunk_count"] = 0
     try:
         info["chunk_count"] = build_index(digest)
@@ -169,6 +173,7 @@ def documents():
     with database() as db:
         return [dict(row) for row in db.execute(
             """SELECT id, name, size, page_count,
+                      (SELECT provider FROM source_items WHERE document_id=documents.id LIMIT 1) AS provider,
                       (SELECT COUNT(*) FROM chunks WHERE document_id=documents.id AND model=?) AS chunk_count
                FROM documents ORDER BY rowid DESC""", (MODEL,)
         )]

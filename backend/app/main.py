@@ -5,16 +5,18 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .answers import MODEL, OLLAMA_URL
 from .embeddings import ROOT
 from .guard import LocalRequests
+from .connections import router as connected_router, lifespan
 
 from .answers import router as answers_router
 from .chats import router as chats_router
 from .documents import router
 from .search import router as search_router
 
-app = FastAPI(title="Personal Research Assistant")
+app = FastAPI(lifespan=lifespan, title="Personal Research Assistant")
 app.add_middleware(LocalRequests)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 app.include_router(router)
+app.include_router(connected_router)
 app.include_router(search_router)
 app.include_router(answers_router)
 app.include_router(chats_router)

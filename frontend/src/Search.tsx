@@ -18,6 +18,7 @@ type Props = {
 export default function Search({ documents, disabled }: Props) {
   const [query, setQuery] = useState('')
   const [scope, setScope] = useState('')
+  const [retrieval, setRetrieval] = useState('hybrid')
   const [hits, setHits] = useState<Hit[]>()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -32,7 +33,7 @@ export default function Search({ documents, disabled }: Props) {
       const response = await fetch('/api/search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: query.trim(), document_id: scope || null }),
+        body: JSON.stringify({ query: query.trim(), retrieval, document_id: scope || null }),
       })
       const data = await response.json()
       if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Check your question and try again.')
@@ -54,6 +55,12 @@ export default function Search({ documents, disabled }: Props) {
       <fieldset disabled={pending || disabled || !indexed.length}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label htmlFor="query" className="text-lg font-semibold">Search passages</label>
+          <select aria-label="Search method" value={retrieval} onChange={e => { reset(); setRetrieval(e.target.value) }}
+            className="rounded-lg bg-stone-100 p-2 text-sm">
+            <option value="hybrid">Hybrid search</option>
+            <option value="reranked">Hybrid + reranking</option>
+            <option value="semantic">Semantic only</option>
+          </select>
           <select aria-label="Search scope" value={scope} onChange={e => { reset(); setScope(e.target.value) }}
             className="max-w-full truncate rounded-lg bg-stone-100 p-2 text-sm sm:max-w-64">
             <option value="">All indexed documents</option>
@@ -74,6 +81,8 @@ export default function Search({ documents, disabled }: Props) {
     <p className="mt-3 text-sm text-stone-600" role="status">
       {!indexed.length ? 'Upload or index a document to start searching.' :
         hits?.length === 0 ? 'No indexed passages found. Refresh your library.' :
+        retrieval === 'reranked' ? 'Ranked by a local cross-encoder. Cosine shows the original semantic score.' :
+        retrieval === 'hybrid' ? 'Ranked by meaning and keywords. Cosine measures meaning only.' :
         'Up to four closest passages. Higher cosine scores mean closer matches, even when no passage answers the question.'}
     </p>
     {error && <p role="alert" className="mt-3 text-red-800">{error}</p>}

@@ -56,10 +56,11 @@ def history(chat_id: str):
             "SELECT * FROM turns WHERE chat_id=? ORDER BY id", (chat_id,)
         )}
         for row in db.execute("""
-            SELECT s.turn_id, d.name, c.page, c.passage
+            SELECT s.turn_id, d.name, c.page, c.passage, meta.provider, meta.original_url
             FROM citations s JOIN turns t ON t.id=s.turn_id
             LEFT JOIN chunks c ON c.document_id=s.document_id AND c.position=s.position
             LEFT JOIN documents d ON d.id=c.document_id
+            LEFT JOIN source_items meta ON meta.document_id=s.document_id
             WHERE t.chat_id=? ORDER BY s.rowid""", (chat_id,)):
             turns[row["turn_id"]]["sources"].append(dict(row))
         return dict(chat, turns=list(turns.values()))
@@ -86,6 +87,8 @@ def chat_events(body, stream):
     chat_id = body.chat_id or uuid4().hex
     context = []
     previous = None
+    scope = body.document_id or body.provider
+    searched = set()
     if body.chat_id is not None:
         with database() as db:
             previous = require_chat(db, chat_id)["latest"]
@@ -94,12 +97,12 @@ def chat_events(body, stream):
                 AND NOT EXISTS (SELECT 1 FROM citations WHERE turn_id=t.id AND document_id IS NULL)
                 ORDER BY id DESC LIMIT 3""", (chat_id,))
             for row in rows.fetchall():
-                if row["scope"] != body.document_id:
+                if row["scope"] != scope:
                     break
                 context.append({"question": row["question"][:180], "answer": row["answer"][:280]})
 
     # Release SQLite before inference. Recheck the chat and sources before saving.
-    result = yield from response_events(body, list(reversed(context)), stream)
+    result = yield from response_events(body, list(reversed(context)), stream, searched)
     with database() as db:
         db.execute("BEGIN IMMEDIATE")
         if body.chat_id is None:
@@ -107,8 +110,8 @@ def chat_events(body, stream):
         elif require_chat(db, chat_id)["latest"] != previous:
             raise HTTPException(409, "The conversation changed. Reopen it and retry.")
         turn = db.execute(
-            "INSERT INTO turns(chat_id,question,answer,scope) VALUES (?,?,?,?)",
-            (chat_id, body.query, result["answer"], body.document_id),
+            "INSERT INTO turns(chat_id,question,answer,scope,searched) VALUES (?,?,?,?,?)",
+            (chat_id, body.query, result["answer"], scope, ", ".join(sorted(searched))),
         ).lastrowid
         for hit in result["sources"]:
             if not db.execute("SELECT 1 FROM chunks WHERE document_id=? AND position=?",

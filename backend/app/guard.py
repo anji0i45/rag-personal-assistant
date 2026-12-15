@@ -26,6 +26,7 @@ class LocalRequests:
         async def reply(message):
             if message["type"] == "http.response.start":
                 out = MutableHeaders(scope=message)
+                out["Referrer-Policy"] = "no-referrer"
                 out["Cache-Control"] = "no-store"
                 out["X-Content-Type-Options"] = "nosniff"
                 out["X-Frame-Options"] = "DENY"
@@ -37,7 +38,9 @@ class LocalRequests:
         async def reject(code, detail):
             await JSONResponse({"detail": detail}, status_code=code)(scope, receive, reply)
 
-        if (any(origin not in ORIGINS for origin in headers.getlist("origin"))
+        callback = scope["method"] == "GET" and scope["path"] in {
+            f"/api/connect/{provider}/callback" for provider in ("drive", "slack", "notion")}
+        if not callback and (any(origin not in ORIGINS for origin in headers.getlist("origin"))
                 or headers.get("sec-fetch-site") in {"cross-site", "same-site"}):
             return await reject(403, "Open Petal on its local address.")
         upload = scope["method"] == "POST" and scope["path"] == "/api/documents"

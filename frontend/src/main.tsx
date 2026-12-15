@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './style.css'
 
-type DocumentInfo = { id: string; name: string; size: number; page_count: number; chunk_count: number }
+type DocumentInfo = { provider?: string; id: string; name: string; size: number; page_count: number; chunk_count: number }
 type Page = { page: number; text: string }
 
 async function send(path: string, options?: RequestInit) {
@@ -78,7 +78,7 @@ function Workspace() {
   }
 
   return <main>
-    <ChatPanel documents={docs} disabled={!!busy}
+    <ChatPanel refresh={refresh} documents={docs} disabled={!!busy}
       library={() => library.current?.showModal()} attach={() => input.current?.click()}/>
     <dialog ref={library} aria-labelledby="library-title" className="library"
       onClick={e => { if (e.target === library.current) library.current.close() }}>
@@ -109,6 +109,7 @@ function Workspace() {
         <div className="flex flex-wrap items-center gap-4">
           <div className="min-w-0 flex-1 basis-48">
             <h3 className="font-medium wrap-anywhere">{doc.name}</h3>
+            {doc.provider && doc.provider !== 'upload' && <small>Synced from {doc.provider}. Disconnect to stop syncing.</small>}
             <p className="text-sm text-stone-500">{locationLabel(doc.name, doc.page_count, true)} · {Math.ceil(doc.size / 1024)} KB</p>
           </div>
           {doc.chunk_count > 0 ? (

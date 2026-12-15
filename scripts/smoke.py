@@ -25,4 +25,11 @@ if len(sys.argv) == 1:
 assert call("documents")[0]["chunk_count"]
 turn = call("chats/" + call("chats")[0]["id"])["turns"][0]
 assert "Python" in turn["answer"] and turn["sources"][0]["name"] == "sample.txt", turn
+if "--connected" in sys.argv:
+    assert {s["provider"] for s in call("connect")} == {"drive", "slack", "notion"}
+    for method in ("hybrid", "reranked"):
+        hits = call("search", json.dumps({"query": "Mira", "retrieval": method}).encode())
+        assert hits and hits[0]["provider"] == "upload"
+        if method == "reranked":
+            assert "relevance" in hits[0]
 print("Verified web, API, indexed file, saved chat and citation")

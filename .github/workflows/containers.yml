@@ -26,10 +26,11 @@ jobs:
       - name: Start and test the stack
         run: |
           docker compose up -d --no-build --wait --wait-timeout 1200
+          docker compose run --rm --no-deps -v "$PWD/backend/evaluate.py:/opt/petal/backend/evaluate.py:ro" -v "$PWD/backend/tests:/opt/petal/backend/tests:ro" api python -m pytest -q -p no:cacheprovider tests
           python scripts/smoke.py
           docker compose down
           docker compose up -d --no-build --wait --wait-timeout 180
-          python scripts/smoke.py verify
+          python scripts/smoke.py verify --connected
       - name: Diagnostics
         if: failure()
         run: docker compose logs --tail=60

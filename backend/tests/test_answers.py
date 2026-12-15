@@ -101,3 +101,44 @@ def test_skill_plan_tries_adjacent_skills(monkeypatch):
     monkeypatch.setattr(answers, "model_output", model)
     result = answers.skill_plan("What skills are missing?", ["Python and SQL"], [])
     assert "Testing" in result and "Profiling" in result and "Already mentioned" not in result
+
+
+@pytest.mark.parametrize("passage,answer,expected", [
+    ("The approved launch date is 25 January 2027.", "25 January 2027", True),
+    ("The approved launch date is 25 January 2027.", "January 2027", False),
+    ("The approved launch date is not 25 January 2027.", "25 January 2027", False),
+    ("The approved launch date is 25 January 2027 if funding arrives.", "25 January 2027", False),
+    ("The proposed launch date is 25 January 2027.", "25 January 2027", False),
+    ("The approved launch date is 25 January 2027. The approved launch date is 27 January 2027.",
+     "25 January 2027", False),
+    ("The approved launch date is 25 January 2027.", "26 January 2027", False),
+    ("The approved launch date is 25 January 2027.", "", False),
+])
+def test_missing_quote_recovery(monkeypatch, passage, answer, expected):
+    hit = {"passage": passage, "provider": "drive", "name": "Release plan.txt"}
+    monkeypatch.setattr(answers, "search", lambda _: [hit])
+    monkeypatch.setattr(answers, "generate", lambda *_: answers.Draft(answer=answer, quotes=[]))
+    result = answers.ask(answers.Question(query="What is the approved launch date in the Drive plan?"))
+    assert result == ({"answer": answer, "sources": [hit]} if expected else
+                      {"answer": answers.MISSING, "sources": []})
+
+
+def test_missing_quote_requires_the_right_source(monkeypatch):
+    hit = {"passage": "The project owner is Mira.", "provider": "slack", "name": "Team.txt"}
+    monkeypatch.setattr(answers, "search", lambda _: [hit])
+    draft = answers.Draft(answer="Mira", quotes=[])
+    monkeypatch.setattr(answers, "generate", lambda *_: draft)
+    assert answers.ask(answers.Question(query="Who is the project owner in the Drive plan?"))["sources"] == []
+    draft.quotes = ["invented evidence"]
+    assert answers.ask(answers.Question(query="Who is the project owner?"))["sources"] == []
+
+
+def test_missing_quote_preserves_named_source(monkeypatch):
+    text = "The project owner is Mira."
+    slack = {"passage": text, "provider": "slack", "name": "Team.txt"}
+    drive = {"passage": text, "provider": "drive", "name": "Plan.txt"}
+    monkeypatch.setattr(answers, "search", lambda _: [slack, drive])
+    monkeypatch.setattr(answers, "generate", lambda *_: answers.Draft(answer="Mira", quotes=[]))
+    result = answers.ask(answers.Question(query="Who is the project owner in the Drive plan?"))
+    assert result["sources"] == [drive]
+    assert answers.ask(answers.Question(query="Who is the project owner?"))["sources"] == []
