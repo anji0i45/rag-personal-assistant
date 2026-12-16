@@ -187,6 +187,7 @@ export default function ChatPanel(props: Props) {
                 <div className="reply"><Bloom/><div><strong>Petal</strong>
                   {turn.searched && <small className="block mb-1 text-stone-600">Searched {turn.searched}</small>}
                   <p>{turn.answer}</p>
+                  {turn.answer.startsWith('No indexed Notion pages') && <button className="block underline" onClick={()=>setConnections(true)}>Open Connected apps</button>}
                   <button className="mb-2 inline-flex items-center gap-2 text-xs text-teal-900" onClick={() => copyAnswer(turn)}>
                     <Copy/>{copied === turn.id ? 'Copied' : 'Copy answer'}
                   </button>
@@ -205,6 +206,7 @@ export default function ChatPanel(props: Props) {
                 <div className="reply"><Bloom/><div><strong>{draft?.startsWith('AI guidance') ? 'Writing suggestions...' : draft ? 'Draft - checking sources' : 'Reading your documents...'}</strong><p>{draft}</p></div></div>
               </div>}
             </div>}
+            {!search && error && <p className="mb-2 text-sm text-red-800" role="alert">{error}{query.trim() && ' Your question remains in the box if you need to retry.'}</p>}
             <form className="composer" onSubmit={e => {e.preventDefault(); submit()}}>
               <textarea ref={composer} id="query" aria-label="Question" disabled={locked} rows={2} maxLength={1000}
                 value={draft === null ? query : ''} onChange={e => setQuery(e.target.value)}
@@ -249,7 +251,7 @@ export default function ChatPanel(props: Props) {
               mode === 'ai' ? 'Local model knowledge and relevant files. No live web search.' :
               'Auto uses local AI for advice. Choose AI + files for general questions.'}</p>
           </>}
-          {error && <p role="alert">{error}</p>}
+          {search && error && <p role="alert">{error}</p>}
         </div>
         <footer><Flower2/>Petal can make mistakes. Check the cited sources.</footer>
       </div>

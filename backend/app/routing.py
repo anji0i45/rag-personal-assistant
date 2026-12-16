@@ -27,6 +27,9 @@ def choose(state):
         return {"selected": [request.provider], "remaining": []}
     with database() as db:
         available = [r[0] for r in db.execute("SELECT DISTINCT provider FROM source_items ORDER BY provider")]
+    if (re.search(r"\b(?:in|from|search|check) (?:my )?notion\b", request.query, re.I)
+            and not re.search(r"\b(?:slack|drive|uploads?|across|all sources)\b", request.query, re.I)):
+        return {"selected": ["notion"], "remaining": []}
     mentioned = [p for p in available if re.search(r"\b(" + HINTS[p] + r")\b", request.query, re.I)]
     selected = mentioned or available
     if re.search(r"\b(compare|across|all sources|why|both)\b", request.query, re.I):

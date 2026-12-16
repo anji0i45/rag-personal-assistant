@@ -1,4 +1,5 @@
 import json
+import logging
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException
@@ -77,6 +78,7 @@ def stream_chat(body: Message):
         try:
             yield from (json.dumps(item) + "\n" for item in chat_events(body, True))
         except HTTPException as exc:
+            logging.getLogger("uvicorn.error").warning("Petal chat stream failed. status=%d", exc.status_code)
             yield json.dumps({"error": exc.detail}) + "\n"
 
     return StreamingResponse(lines(), media_type="application/x-ndjson",
@@ -122,5 +124,6 @@ def chat_events(body, stream):
         db.execute("UPDATE chats SET latest=? WHERE id=?", (turn, chat_id))
     saved = history(chat_id)
     if stream:
+        logging.getLogger("uvicorn.error").info("Petal saved turn=%d citations=%d", turn, len(result["sources"]))
         yield {"chat": saved}
     return saved

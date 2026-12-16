@@ -101,3 +101,22 @@ def test_vector_batches_match_reference():
     expected = np.argsort(-(vectors @ vectors[512]))[:4]
     best = sorted(ranked(Cursor(), vectors[512], 4), key=lambda item: -item[1])[:4]
     assert [i for i, _ in best] == expected.tolist()
+
+
+def test_oauth_return_only_allows_top_level_home_navigation():
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from app.guard import LocalRequests
+
+    app = FastAPI()
+    app.add_middleware(LocalRequests)
+    app.get("/")(lambda: {"app": "Petal"})
+    client = TestClient(app, base_url="http://localhost:8080")
+    headers = {"sec-fetch-site": "cross-site", "sec-fetch-mode": "navigate",
+               "sec-fetch-dest": "document"}
+    assert client.get("/?connected=notion", headers=headers).status_code == 200
+    assert client.get("/?connected=cancelled", headers=headers).status_code == 200
+    assert client.get("/api/connect", headers=headers).status_code == 403
+    assert client.post("/", headers=headers).status_code == 403
+    assert client.get("/", headers={**headers, "sec-fetch-dest": "iframe"}).status_code == 403
+    assert client.get("/", headers={**headers, "sec-fetch-mode": "cors"}).status_code == 403

@@ -40,7 +40,12 @@ class LocalRequests:
 
         callback = scope["method"] == "GET" and scope["path"] in {
             f"/api/connect/{provider}/callback" for provider in ("drive", "slack", "notion")}
-        if not callback and (any(origin not in ORIGINS for origin in headers.getlist("origin"))
+        # OAuth redirects retain cross-site fetch metadata through the final navigation.
+        # Only serve the public app shell here. API reads, writes and frames stay guarded.
+        home = (scope["method"] == "GET" and scope["path"] == "/"
+                and headers.get("sec-fetch-mode") == "navigate"
+                and headers.get("sec-fetch-dest") == "document")
+        if not (callback or home) and (any(origin not in ORIGINS for origin in headers.getlist("origin"))
                 or headers.get("sec-fetch-site") in {"cross-site", "same-site"}):
             return await reject(403, "Open Petal on its local address.")
         upload = scope["method"] == "POST" and scope["path"] == "/api/documents"

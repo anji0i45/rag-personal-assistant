@@ -8,6 +8,7 @@ from urllib.parse import urlencode
 import httpx
 
 from .documents import MAX_BYTES
+from . import notion_pages
 
 AUTH = {
     "drive": ("https://accounts.google.com/o/oauth2/v2/auth",
@@ -26,19 +27,20 @@ def config(provider, field):
 
 
 def redirect(provider):
-    return config(provider, "REDIRECT") or f"http://127.0.0.1:8080/api/connect/{provider}/callback"
+    host = "localhost" if provider == "notion" else "127.0.0.1"
+    return config(provider, "REDIRECT") or f"http://{host}:8080/api/connect/{provider}/callback"
 
 
-def authorize(provider, state):
+def authorize(provider, state, client_id=None):
     url, _, params = AUTH[provider]
     return url + "?" + urlencode(dict(params, response_type="code", state=state,
-                                     client_id=config(provider, "ID"), redirect_uri=redirect(provider)))
+                                     client_id=client_id or config(provider, "ID"), redirect_uri=redirect(provider)))
 
 
-def exchange(client, provider, code, refresh=False):
+def exchange(client, provider, code, refresh=False, credentials=None):
     data = ({"refresh_token": code, "grant_type": "refresh_token"} if refresh else
             {"code": code, "redirect_uri": redirect(provider), "grant_type": "authorization_code"})
-    key, secret = config(provider, "ID"), config(provider, "SECRET")
+    key, secret = credentials or (config(provider, "ID"), config(provider, "SECRET"))
     url = AUTH[provider][1]
     if provider == "notion":
         resp = client.post(url, auth=(key, secret), json=data, headers={"Notion-Version": "2025-09-03"})
@@ -106,6 +108,8 @@ def slack(client, channel, previous):
 
 
 def notion(client, resource, previous):
+    if resource == notion_pages.SHARED:
+        return notion_pages.read_pages(client, previous, Item)
     client.headers["Notion-Version"] = "2025-09-03"
     base = "https://api.notion.com/v1/"
     page = client.get(base + "pages/" + resource).raise_for_status().json()

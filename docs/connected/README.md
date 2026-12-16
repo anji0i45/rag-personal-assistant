@@ -1,10 +1,20 @@
 # Connected apps | MVP 2 preview
 
-The app supports **one selected resource per provider**. Manual uploads work without credentials. Real account sign-in requires your own app registrations and has not been verified in this environment.
+Petal supports one Drive file, one Slack channel and multiple authorized Notion pages. Manual uploads work without credentials. Real account sign-in requires your own app registrations and has not been verified in this environment.
 
-## Setup
+## Connect Notion from Petal
 
-1. Keep the UI on [127.0.0.1:8080](http://127.0.0.1:8080). Register the exact callback for each enabled provider. Use the same hostname for sign-in and return so the browser can send the short-lived state cookie.
+1. Open [Connected apps](http://localhost:8080/?connected=setup) and choose **Set up Notion**. If credentials are already configured, choose **Continue to Notion**.
+2. For first-time setup, create a read-content OAuth integration in the [Notion developer portal](https://www.notion.so/my-integrations). Use the exact redirect URL shown by Petal. Enter the client ID and client secret only in your local Petal window. No page ID is needed.
+3. Select **Continue to Notion**, sign in on Notion and choose which pages to share. Petal imports the pages this integration can access, including already shared pages and accessible children. For a limited workspace use a dedicated integration.
+4. Check **Indexed Notion pages**. Newly shared pages can take time to appear in [Notion search](https://developers.notion.com/reference/search-optimizations-and-limitations). Use **Sync now** to retry. Page discovery uses titles and IDs, then Petal reads the actual blocks for local content search.
+5. Ask *What information do I have about jitter in Notion?* or select **Notion** as the source. Expand a citation for the original page link.
+
+With no environment key, Notion setup generates a private key beside the database in the local library volume. Protect this directory. Anyone with both the key and the database can decrypt credentials. Changing key configuration can require reconnecting. No credentials are needed to use uploads.
+
+## Environment setup for Drive, Slack or preconfigured Notion
+
+1. Open [localhost:8080](http://localhost:8080) for Notion or [127.0.0.1:8080](http://127.0.0.1:8080) for the other defaults. Register the exact callback for each enabled provider. Use the same hostname for sign-in and return so the browser can send the short-lived state cookie.
 2. Generate a Fernet key once, for example with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` in the backend virtual environment. Keep it private and stable. Resetting it makes saved tokens unreadable.
 3. Create a private `.env` next to your Compose file using only the variables you need below. For native development export these as process environment variables before starting FastAPI. Native mode does not read this file automatically.
 4. Run `docker compose up -d --wait` after configuration. For a local source build include `--build`. Open **Connected apps**, paste the resource ID and choose **Connect**. Authorize on the provider's own page. Check the item count after sync.
@@ -19,14 +29,14 @@ PETAL_SLACK_SECRET=
 PETAL_SLACK_REDIRECT=https://127.0.0.1:8443/api/connect/slack/callback
 PETAL_NOTION_ID=
 PETAL_NOTION_SECRET=
-PETAL_NOTION_REDIRECT=http://127.0.0.1:8080/api/connect/notion/callback
+PETAL_NOTION_REDIRECT=http://localhost:8080/api/connect/notion/callback
 ```
 
 | App | Registration and resource | Current scope |
 |---|---|---|
 | [Google Drive](https://developers.google.com/identity/protocols/oauth2/web-server) | Enable Drive API and register a web OAuth client. Enter a file ID from the sharing URL. | Requests drive.readonly, which grants broader read access than the single selected file. Downloads supported files and exports Docs, Sheets or Slides as PDF. |
 | [Slack](https://docs.slack.dev/authentication/installing-with-oauth/) | Register a bot with channels:history, invite it to a public channel and enter the channel ID. | Up to 15 recent [channel messages](https://docs.slack.dev/reference/methods/conversations.history/) with text. Older messages leave the index. No thread expansion. |
-| [Notion](https://developers.notion.com/guides/authorization/overview) | Create a public OAuth integration with read content permission and grant the page during authorization. Enter its page UUID. | Title and top-level rich text from up to 1,000 [blocks](https://developers.notion.com/reference/get-block-children). Nested blocks and databases are outside this preview. |
+| [Notion](https://developers.notion.com/guides/authorization/overview) | Create a public OAuth integration with read content permission and grant the page during authorization. Select pages on the Notion authorization screen. | Page titles, rich text, table rows and nested [blocks](https://developers.notion.com/reference/get-block-children). Limits are 1,000 blocks per page and 15 levels of nesting. Legacy page-ID connections retain their old scope until reconnected. |
 
 Slack requires HTTPS. Configure a trusted local TLS proxy on the same host before enabling it. Forward only the exact callback path and query string to Petal on port 8080, preserving cookies and the loopback Host header. Disable callback URL logging. Use a loopback HTTPS redirect for other providers if their registration requires it. No TLS proxy ships with Petal.
 
@@ -34,7 +44,7 @@ Slack requires HTTPS. Configure a trusted local TLS proxy on the same host befor
 
 - A single APScheduler worker polls on startup and every 15 minutes. **Sync now** runs an extra check. Drive and Notion skip unchanged revisions. Slack uses message IDs and text hashes. Updates replace changed documents and embeddings.
 - Petal searches the local snapshot. Permission changes can take until the next sync to take effect. Errors clear that provider's cached documents and schedule a later retry. Rate limits respect numeric Retry-After values. Disconnect clears the local credential and synced documents. Revoke the grant at the provider too.
-- Tokens are encrypted in SQLite. Client secrets and the encryption key live in the environment. File contents and saved answers remain plaintext. Deleting a source clears its citation text but saved answers can still contain private information. Delete affected chats separately.
+- Tokens are encrypted in SQLite. Credentials entered through the Notion form are encrypted alongside the token after authorization. Environment credentials remain supported. File contents and saved answers remain plaintext. Deleting a source clears its citation text but saved answers can still contain private information. Delete affected chats separately.
 - LangGraph uses rule-based routing and can broaden a weak search once. The manual source filter limits both search branches. The cross-encoder reranks up to ten candidates per provider. Model guidance is labeled separately from grounded answers.
 
 ## What was tested

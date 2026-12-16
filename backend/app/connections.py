@@ -1,4 +1,4 @@
-"""One selected resource per provider, single local Petal workspace."""
+"""Selected resources per provider, single local Petal workspace."""
 import hashlib
 import json
 import os
@@ -14,9 +14,9 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from cryptography.fernet import Fernet
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
-from . import providers
+from . import providers, documents, notion_pages
 from .documents import database, extract, MAX_BYTES
 from .embeddings import INDEX_LOCK, MODEL, embed
 
@@ -28,16 +28,28 @@ callback_lock = Lock()
 
 
 class Target(BaseModel):
-    resource: str = Field(pattern=r"^[A-Za-z0-9_-]{3,180}$")
+    client_id: str | None = None
+    client_secret: SecretStr | None = None
+    resource: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{3,180}$")
 
 
-def cipher():
-    return Fernet(os.environ["PETAL_TOKEN_KEY"].encode())
+def cipher(provider=None):
+    key = os.getenv("PETAL_TOKEN_KEY")
+    if key or provider != "notion":
+        return Fernet(os.environ["PETAL_TOKEN_KEY"].encode())
+    # Local single-user fallback. Keep key material out of the DB and the repository.
+    path = documents.DATABASE.with_name(".notion.key")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not path.exists():
+        with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as file:
+            file.write(Fernet.generate_key())
+    return Fernet(path.read_bytes())
 
 
 def configured(provider):
     try:
-        cipher()
+        if provider != "notion" or os.getenv("PETAL_TOKEN_KEY"):
+            cipher()
     except (KeyError, ValueError):
         return False
     return bool(providers.config(provider, "ID") and providers.config(provider, "SECRET")
@@ -52,21 +64,39 @@ def connections():
             row = db.execute("""SELECT resource, status, checked, retry_after FROM connections
                                 WHERE provider=?""", (p,)).fetchone()
             count = db.execute("SELECT count(*) FROM source_items WHERE provider=?", (p,)).fetchone()[0]
-            result.append(dict(provider=p, configured=configured(p), count=count,
+            meta = {}
+            if p == "notion":
+                meta["redirect"] = providers.redirect(p)
+                meta["pages"] = [dict(r) for r in db.execute("""
+                    SELECT d.name, s.original_url FROM source_items s JOIN documents d
+                    ON d.id=s.document_id WHERE s.provider='notion' ORDER BY d.name""")]
+            result.append(dict(provider=p, configured=configured(p), count=count, **meta,
                                **(dict(row) if row else {"status": "disconnected"})))
         return result
 
 
 @router.post("/{provider}/start")
 def start(provider: Provider, target: Target, response: Response):
-    if not configured(provider):
+    credentials = None
+    resource = target.resource
+    if provider == "notion":
+        resource = resource or notion_pages.SHARED
+        if not configured(provider):
+            key = (target.client_id or "").strip()
+            secret = target.client_secret.get_secret_value().strip() if target.client_secret else ""
+            if not key or not secret or len(key) > 200 or len(secret) > 512:
+                raise HTTPException(400, "Enter the OAuth client ID and secret from Notion.")
+            credentials = (key, secret)
+    elif not resource:
+        raise HTTPException(422, "Enter the resource ID.")
+    elif not configured(provider):
         raise HTTPException(409, "Configure local OAuth credentials and encryption first.")
     state = secrets.token_urlsafe(32)
     with callback_lock:
-        pending[provider] = (state, target.resource, time.monotonic() + 600)
+        pending[provider] = (state, resource, time.monotonic() + 600, credentials)
     response.set_cookie("petal_" + provider, state, httponly=True, samesite="lax",
                         max_age=600, path=f"/api/connect/{provider}/callback")
-    return {"url": providers.authorize(provider, state)}
+    return {"url": providers.authorize(provider, state, credentials[0] if credentials else None)}
 
 
 def purge(db, provider):
@@ -75,7 +105,9 @@ def purge(db, provider):
 
 
 @router.get("/{provider}/callback")
-def callback(provider: Provider, request: Request, state: str, code: str, tasks: BackgroundTasks):
+def callback(provider: Provider, request: Request, tasks: BackgroundTasks, state: str = "", code: str = ""):
+    if not code:
+        return RedirectResponse("/?connected=cancelled", status_code=303)
     with callback_lock:
         item = pending.get(provider)
         if (not item or time.monotonic() > item[2] or not state.isascii()
@@ -85,9 +117,9 @@ def callback(provider: Provider, request: Request, state: str, code: str, tasks:
         del pending[provider]
     try:
         with providers.client() as client:
-            tokens = providers.exchange(client, provider, code)
+            tokens = providers.exchange(client, provider, code, credentials=item[3])
         account = secrets.token_hex(16)
-        blob = seal(tokens)
+        blob = seal(tokens, provider, item[3])
     except Exception:
         raise HTTPException(502, "Authorization failed. Check the registered redirect and retry.") from None
     with LOCKS[provider], database() as db:
@@ -99,8 +131,9 @@ def callback(provider: Provider, request: Request, state: str, code: str, tasks:
                             headers={"Referrer-Policy": "no-referrer"})
 
 
-def seal(tokens):
-    return cipher().encrypt(json.dumps({
+def seal(tokens, provider=None, credentials=None):
+    return cipher(provider).encrypt(json.dumps({
+        "credentials": credentials,
         "access": tokens["access_token"], "refresh": tokens.get("refresh_token"),
         "expires": time.time() + int(tokens.get("expires_in", 3600)) if tokens.get("expires_in") else 0
     }).encode())
@@ -108,15 +141,15 @@ def seal(tokens):
 
 def fetch(row, previous):
     p = row["provider"]
-    token = json.loads(cipher().decrypt(row["secret"]))
+    token = json.loads(cipher(p).decrypt(row["secret"]))
     with providers.client() as client:
         if token["expires"] and token["expires"] < time.time() + 90:
             if not token["refresh"]:
                 raise ValueError("Reconnect")
-            fresh = providers.exchange(client, p, token["refresh"], refresh=True)
+            fresh = providers.exchange(client, p, token["refresh"], refresh=True, credentials=token.get("credentials"))
             fresh.setdefault("refresh_token", token["refresh"])
             with database() as db:
-                db.execute("UPDATE connections SET secret=? WHERE provider=?", (seal(fresh), p))
+                db.execute("UPDATE connections SET secret=? WHERE provider=?", (seal(fresh, p, token.get("credentials")), p))
             token["access"] = fresh["access_token"]
         client.headers["Authorization"] = "Bearer " + token["access"]
         return providers.READ[p](client, row["resource"], previous)
