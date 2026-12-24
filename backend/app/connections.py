@@ -124,8 +124,10 @@ def callback(provider: Provider, request: Request, tasks: BackgroundTasks, state
         raise HTTPException(502, "Authorization failed. Check the registered redirect and retry.") from None
     with LOCKS[provider], database() as db:
         purge(db, provider)
-        db.execute("""INSERT OR REPLACE INTO connections(provider,account,resource,secret,status)
-                      VALUES(?,?,?,?,'queued')""", (provider, account, item[1], blob))
+        db.execute("""INSERT INTO connections(provider,account,resource,secret,status)
+                      VALUES(?,?,?,?,'queued') ON CONFLICT(provider) DO UPDATE SET
+                      account=excluded.account, resource=excluded.resource, secret=excluded.secret,
+                      status='queued', checked=NULL, retry_after=0""", (provider, account, item[1], blob))
     tasks.add_task(sync, provider)
     return RedirectResponse("/?connected=" + provider, status_code=303,
                             headers={"Referrer-Policy": "no-referrer"})
@@ -183,7 +185,7 @@ def store(row, items, previous):
                        (doc, item.name, len(item.content), len(pages), json.dumps(pages), item.content))
             db.execute("INSERT INTO source_items VALUES(?,?,?,?,?,?,?,?)",
                        (p, row["account"], item.key, doc, item.url, item.revision, item.modified, stamp))
-            db.executemany("INSERT INTO chunks VALUES(?,?,?,?,?,?)",
+            documents.insert_chunks(db,
                            ((doc, n, page, passage, vector, MODEL)
                             for n, (page, passage, vector) in enumerate(chunks)))
         db.execute("UPDATE source_items SET synced_at=? WHERE provider=?", (stamp, p))
@@ -200,8 +202,8 @@ def sync(provider):
             row = db.execute("SELECT * FROM connections WHERE provider=?", (provider,)).fetchone()
             if not row or row["retry_after"] > time.time():
                 return
-            previous = dict(db.execute("SELECT external_id,revision FROM source_items WHERE provider=?",
-                                       (provider,)))
+            previous = {item["external_id"]: item["revision"] for item in db.execute(
+                "SELECT external_id,revision FROM source_items WHERE provider=?", (provider,))}
             db.execute("UPDATE connections SET status='syncing' WHERE provider=?", (provider,))
         try:
             store(row, fetch(row, previous), previous)
@@ -252,6 +254,13 @@ def scheduled():
 
 @asynccontextmanager
 async def lifespan(app):
+    import os
+    dsn = os.getenv("PETAL_DATABASE_URL")
+    if dsn:
+        from .postgres import connect, initialize
+        with connect(dsn) as connection:
+            initialize(connection)
+        documents.POSTGRES_DSN = dsn
     scheduler = BackgroundScheduler(timezone="UTC")
     scheduler.add_job(scheduled, "interval", minutes=15, max_instances=1, coalesce=True,
                       next_run_time=datetime.now(timezone.utc))
@@ -260,3 +269,4 @@ async def lifespan(app):
         yield
     finally:
         scheduler.shutdown(wait=True)
+        documents.POSTGRES_DSN = None

@@ -7,7 +7,9 @@ import numpy as np
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, ConfigDict
 
-from .documents import database
+from .documents import database, snapshot
+import sqlite3
+from contextlib import closing
 from .rerank import rerank
 from .embeddings import MODEL, embed
 
@@ -70,6 +72,22 @@ def search(request: SearchRequest):
     if len(vectors) != 1:
         raise HTTPException(422, "Enter a question of 1 to 200 tokens.")
     query = np.frombuffer(vectors[0][2], dtype="<f4")
+    with database() as db:
+        snapshot(db)
+        if isinstance(db, sqlite3.Connection):
+            hits = sqlite_hits(db, request, query)
+        else:
+            from .postgres import retrieve
+            hits = retrieve(db, request, query, MODEL, fuse)
+    if request.retrieval == "reranked":
+        try:
+            hits = rerank(request.query, hits)
+        except ValueError as exc:
+            raise HTTPException(503, "Install the reranker weights or choose hybrid search.") from exc
+    return hits[:request.top_k]
+
+
+def sqlite_hits(db, request, query):
     sql = "SELECT rowid, embedding FROM chunks WHERE model=?"
     args = [MODEL]
     if request.document_id:
@@ -78,9 +96,7 @@ def search(request: SearchRequest):
     if request.provider:
         sql += " AND document_id IN (SELECT document_id FROM source_items WHERE provider=?)"
         args.append(request.provider)
-    with database() as db:
-        db.execute("BEGIN")
-        rows = db.execute(sql, args)
+    with closing(db.execute(sql, args)) as rows:
         count = 10 if request.retrieval != "semantic" else request.top_k
         best = nlargest(count, ranked(rows, query, count), key=itemgetter(1))
         order = [key for key, _ in best]
@@ -96,9 +112,4 @@ def search(request: SearchRequest):
             vector = np.frombuffer(item.pop("embedding"), dtype="<f4")
             item["score"] = float(np.clip(vector @ query, -1, 1))
             hits.append(item)
-    if request.retrieval == "reranked":
-        try:
-            hits = rerank(request.query, hits)
-        except ValueError as exc:
-            raise HTTPException(503, "Install the reranker weights or choose hybrid search.") from exc
-    return hits[:request.top_k]
+    return hits

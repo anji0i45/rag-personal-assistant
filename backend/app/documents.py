@@ -16,10 +16,30 @@ from .embeddings import INDEX_LOCK, MODEL, embed
 router = APIRouter(prefix="/api/documents")
 DATABASE = Path(__file__).resolve().parents[2] / "data/uploads/documents.sqlite3"
 MAX_BYTES = 10 * 1024 * 1024
+POSTGRES_DSN = None
+
+
+def insert_chunks(db, chunks):
+    if isinstance(db, sqlite3.Connection):
+        db.executemany("INSERT INTO chunks VALUES (?, ?, ?, ?, ?, ?)", chunks)
+    else:
+        db.insert_chunks(chunks)
+
+
+def snapshot(db):
+    if isinstance(db, sqlite3.Connection):
+        db.execute("BEGIN")
+    else:
+        db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
 
 
 @contextmanager
 def database():
+    if POSTGRES_DSN:
+        from .postgres import Postgres, connect
+        with connect(POSTGRES_DSN) as connection:
+            yield Postgres(connection)
+        return
     DATABASE.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(DATABASE)) as db, db:
         db.row_factory = sqlite3.Row
@@ -156,7 +176,7 @@ def build_index(doc_id):
             if not db.execute("SELECT 1 FROM documents WHERE id=?", (doc_id,)).fetchone():
                 raise HTTPException(404, "Document deleted during indexing.")
             db.execute("DELETE FROM chunks WHERE document_id=?", (doc_id,))
-            db.executemany("INSERT INTO chunks VALUES (?, ?, ?, ?, ?, ?)", (
+            insert_chunks(db, (
                 (doc_id, i, page, text, vector, MODEL)
                 for i, (page, text, vector) in enumerate(chunks)
             ))

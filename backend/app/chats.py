@@ -8,7 +8,8 @@ from pydantic import BaseModel, Field
 from fastapi.responses import StreamingResponse
 
 from .answers import Question, finish, response_events
-from .documents import database
+from .documents import database, snapshot
+import sqlite3
 
 router = APIRouter(prefix="/api/chats")
 
@@ -51,7 +52,7 @@ def remove(chat_id: str):
 @router.get("/{chat_id}")
 def history(chat_id: str):
     with database() as db:
-        db.execute("BEGIN")
+        snapshot(db)
         chat = require_chat(db, chat_id)
         turns = {row["id"]: dict(row, sources=[]) for row in db.execute(
             "SELECT * FROM turns WHERE chat_id=? ORDER BY id", (chat_id,)
@@ -106,15 +107,18 @@ def chat_events(body, stream):
     # Release SQLite before inference. Recheck the chat and sources before saving.
     result = yield from response_events(body, list(reversed(context)), stream, searched)
     with database() as db:
-        db.execute("BEGIN IMMEDIATE")
+        if isinstance(db, sqlite3.Connection):
+            db.execute("BEGIN IMMEDIATE")
+        elif body.chat_id is not None:
+            db.execute("SELECT id FROM chats WHERE id=? FOR UPDATE", (chat_id,))
         if body.chat_id is None:
             db.execute("INSERT INTO chats(id,title) VALUES (?,?)", (chat_id, body.query[:60]))
         elif require_chat(db, chat_id)["latest"] != previous:
             raise HTTPException(409, "The conversation changed. Reopen it and retry.")
         turn = db.execute(
-            "INSERT INTO turns(chat_id,question,answer,scope,searched) VALUES (?,?,?,?,?)",
+            "INSERT INTO turns(chat_id,question,answer,scope,searched) VALUES (?,?,?,?,?) RETURNING id",
             (chat_id, body.query, result["answer"], scope, ", ".join(sorted(searched))),
-        ).lastrowid
+        ).fetchone()[0]
         for hit in result["sources"]:
             if not db.execute("SELECT 1 FROM chunks WHERE document_id=? AND position=?",
                               (hit["document_id"], hit["position"])).fetchone():
