@@ -8,7 +8,6 @@ from test_documents import sample_pdf
 
 
 def test_search(tmp_path, monkeypatch):
-    monkeypatch.setattr(documents, "DATABASE", tmp_path / "search.db")
 
     async def exercise():
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),

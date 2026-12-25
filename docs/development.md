@@ -28,9 +28,9 @@ Install [Ollama](https://ollama.com/download), start it and run `ollama pull qwe
 
 The chat interface uses `POST /api/chats/stream`. Draft text may change while Petal checks quotes. Only the final response is saved. The original JSON route `POST /api/chats` remains available. Ask **Where does Mira Rao work?**, then **When did she join?** The last three eligible exchanges from the same conversation and document scope help interpret references. Files only checks quotes against current documents. AI + files uses the local model for general guidance.
 
-Use **Copy answer** for a single reply or the download icon in the chat header to export the full conversation as a UTF-8 TXT file with cited passages. Exported files may contain personal information. Use **New chat** to start fresh or select a saved conversation to resume it. Rename or delete the selected conversation from its header. Chats are saved in local, unencrypted SQLite storage. Deleting a document removes its citation text and excludes affected turns from context. Saved questions and answers remain until you delete the conversation. Deleting a chat leaves the library intact.
+Use **Copy answer** for a single reply or the download icon in the chat header to export the full conversation as a UTF-8 TXT file with cited passages. Exported files may contain personal information. Use **New chat** to start fresh or select a saved conversation to resume it. Rename or delete the selected conversation from its header. Chats are saved in local, unencrypted PostgreSQL storage. Deleting a document removes its citation text and excludes affected turns from context. Saved questions and answers remain until you delete the conversation. Deleting a chat leaves the library intact.
 
-Tested on Windows with Python 3.14 and Node.js 24. From the project root, start the API in PowerShell.
+Tested on Windows with Python 3.14 and Node.js 24. First set PETAL_DATABASE_URL to a PostgreSQL connection URL and PETAL_TEST_DSN to a separate disposable database URL. Both databases need the vector extension available. From the project root, start the API in PowerShell.
 
 ```powershell
 cd backend
@@ -51,15 +51,15 @@ npm.cmd run build
 npm.cmd run dev
 ```
 
-Open [the local workspace](http://127.0.0.1:5173). Drop `sample.txt` into the library or use **Browse files**, then select **View text**. OCR runs locally on scans. Originals and page text are stored locally in `data/uploads/documents.sqlite3` (Git-ignored, unencrypted). Use trusted documents and keep this single-user app on localhost. The Vite development server forwards `/api` requests to port 8000. For OAuth on the dev server, register and configure the matching redirect on port 5173. To change that target, copy `frontend/.env.example` to `frontend/.env`, edit `API_TARGET` and restart Vite.
+Open [the local workspace](http://127.0.0.1:5173). Drop `sample.txt` into the library or use **Browse files**, then select **View text**. OCR runs locally on scans. Originals and page text are stored locally in PostgreSQL (Git-ignored, unencrypted). Use trusted documents and keep this single-user app on localhost. The Vite development server forwards `/api` requests to port 8000. For OAuth on the dev server, register and configure the matching redirect on port 5173. To change that target, copy `frontend/.env.example` to `frontend/.env`, edit `API_TARGET` and restart Vite.
 
 ## Local indexing
 
-Run the model download once with internet access and curl. The pinned MiniLM tokenizer and ONNX weights stay under Git-ignored `data/minilm/`. ONNX Runtime runs on the CPU. Each page is split into windows of up to 200 content tokens with 20 tokens of overlap. SQLite stores the passage, page number, model version and normalized 384-dimensional vector. Deleting a document removes its chunks. Large uploads may take time because indexing runs during upload.
+Run the model download once with internet access and curl. The pinned MiniLM tokenizer and ONNX weights stay under Git-ignored `data/minilm/`. ONNX Runtime runs on the CPU. Each page is split into windows of up to 200 content tokens with 20 tokens of overlap. PostgreSQL stores the passage, page number, model version and normalized 384-dimensional vector. Deleting a document removes its chunks. The UI uses POST /api/documents?background=true. PostgreSQL saves the upload and job together. A worker checks every two seconds, extracts text and builds embeddings. Failed attempts retry after 10 and 20 seconds. Invalid files fail immediately. Interrupted jobs become eligible again after 15 minutes. The library polls while work is pending. Without the query parameter uploads still index synchronously for scripts.
 
 ## Semantic search
 
-`POST /api/search` accepts a query (up to 200 tokens and 1,000 characters), an optional `document_id` and `top_k` (1–10, default 4). NumPy computes exact cosine similarity over normalized vectors from SQLite. Choose retrieval mode semantic, hybrid (default) or reranked. The score field always reports cosine similarity, even when fusion or reranking changes the order. Set route_sources to true on chat requests for LangGraph routing. Search scans every eligible vector, so latency grows with collection size.
+`POST /api/search` accepts a query (up to 200 tokens and 1,000 characters), an optional `document_id` and `top_k` (1–10, default 4). pgvector computes exact cosine similarity over normalized vectors in PostgreSQL. Choose retrieval mode semantic, hybrid (default) or reranked. The score field always reports cosine similarity, even when fusion or reranking changes the order. Set route_sources to true on chat requests for LangGraph routing. Search scans every eligible vector, so latency grows with collection size.
 
 ## Test the local app
 

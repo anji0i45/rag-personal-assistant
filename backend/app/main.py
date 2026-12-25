@@ -13,6 +13,10 @@ from .documents import router
 from .search import router as search_router
 
 app = FastAPI(lifespan=lifespan, title="Personal Research Assistant")
+from .workspaces import WorkspaceAuth
+from .webhooks import router as hooks_router
+app.include_router(hooks_router)
+app.add_middleware(WorkspaceAuth)
 app.add_middleware(LocalRequests)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 app.include_router(router)

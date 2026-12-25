@@ -5,7 +5,7 @@ import re
 from io import BytesIO
 from pathlib import Path
 from statistics import median
-from tempfile import TemporaryDirectory
+from app.test_database import temporary_database
 from time import perf_counter
 from unittest.mock import patch
 
@@ -69,7 +69,7 @@ def pdf(pages):
 
 def evaluate(retrieval_only=False):
     rows = []
-    with TemporaryDirectory() as tmp, patch.object(documents, "DATABASE", Path(tmp) / "demo.db"):
+    with temporary_database():
         for name, pages in FILES.items():
             data = pdf(pages) if name.endswith(".pdf") else pages[0].encode()
             info = documents.upload(UploadFile(BytesIO(data), filename=name))

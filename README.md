@@ -17,10 +17,10 @@ The demo uses fictional provider responses, real local embeddings and Ollama. Al
 ```mermaid
 flowchart LR
   A[Uploads or scheduled sync] --> B[Extract and chunk]
-  B --> C[(SQLite vectors and FTS5)]
+  B --> C[(PostgreSQL + pgvector)]
   D[Question] --> E[LangGraph source routing]
   E --> F[MiniLM question embedding]
-  E --> G[BM25 keywords]
+  E --> G[PostgreSQL full-text search]
   C --> F
   C --> G
   F --> H[Rank fusion]
@@ -29,7 +29,7 @@ flowchart LR
   I --> J[Ollama and source links]
 ```
 
-The router uses source hints and a bounded fallback. Hybrid search is the default. On the [60-page handbook](docs/field-test/Linden-Loop-2026.pdf), all three methods retrieved every required page for 9/9 answerable questions. Median search times were 9.57 ms for semantic, 10.81 ms for hybrid and 340.98 ms with reranking. These timings exclude answer generation.
+The router uses source hints and a bounded fallback. Hybrid search is the default. On the [60-page handbook](docs/field-test/Linden-Loop-2026.pdf), all three methods retrieved every required page for 9/9 answerable questions. Historical SQLite median search times were 9.57 ms for semantic, 10.81 ms for hybrid and 340.98 ms with reranking. These timings exclude answer generation.
 
 ## MVP 1 | Personal research assistant
 
@@ -43,6 +43,8 @@ The 60-page PDF indexed in 2.29 seconds. Petal answered 5/10 correctly on first 
 
 ## Docker quick start
 
+PostgreSQL with pgvector is required and starts automatically. **Upgrading from SQLite?** [Import your old library](docs/postgres.md) before uploading new files.
+
 1. Start [Docker Desktop](https://www.docker.com/products/docker-desktop/) with Linux containers or Docker Engine with Compose v2. The target is Linux AMD64. Allow roughly 4 CPU cores, 8 GB RAM and 15 GB free disk as planning estimates. No GPU or paid AI key is required.
 2. **For this preview**, run `docker compose up --build -d --wait` in the repository root. This builds the checked-out version.
 3. **For the latest published build**, save [deploy/compose.yaml](deploy/compose.yaml) as `compose.yaml` in an empty folder and run the following command there. The [web](https://github.com/users/anji0i45/packages/container/package/petal-web) and [API](https://github.com/users/anji0i45/packages/container/package/petal-api) images can lag behind the preview.
@@ -55,4 +57,4 @@ Choose one installation method. First startup downloads images, MiniLM, the rera
 
 Stop with `docker compose down`. Named volumes retain chats, uploads and models. Avoid `down -v` unless you intend to remove those volumes. Keep this single-user app on loopback. Documents and chats are stored locally without encryption.
 
-**Next milestone** | MVP 3 will explore isolated workspaces, employee accounts, admin controls and analytics.
+**MVP 3 preview** | [Optional local accounts and private workspaces](docs/preview.md). Shared teams, admin controls and analytics are still planned. The guide also covers webhook setup and HNSW benchmarks.

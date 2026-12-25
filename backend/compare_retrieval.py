@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 from statistics import median
-from tempfile import TemporaryDirectory
+from app.test_database import temporary_database
 from time import perf_counter
 
 from fastapi import UploadFile
@@ -48,6 +48,5 @@ def compare():
 
 
 if __name__ == "__main__":
-    with TemporaryDirectory() as tmp:
-        documents.DATABASE = Path(tmp) / "benchmark.db"
+    with temporary_database():
         print(json.dumps(compare(), indent=2))

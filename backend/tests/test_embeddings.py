@@ -23,7 +23,6 @@ def test_real_embeddings():
 
 
 def test_existing_document_and_retry(tmp_path, monkeypatch):
-    monkeypatch.setattr(documents, "DATABASE", tmp_path / "index.db")
     with documents.database() as db:
         db.execute("""INSERT INTO documents(id, pages) VALUES ('old', '["", "Example"]')""")
     with monkeypatch.context() as patch:
@@ -34,8 +33,8 @@ def test_existing_document_and_retry(tmp_path, monkeypatch):
     assert documents.index_document("old") == {"chunk_count": 1}
     assert documents.index_document("old") == {"chunk_count": 1}
     with documents.database() as db:
-        row = db.execute("SELECT page, passage, length(embedding) FROM chunks").fetchone()
-        assert tuple(row) == (2, "Example", 1536)
+        row = db.execute("SELECT page, passage, vector_dims(embedding) FROM chunks").fetchone()
+        assert tuple(row.values()) == (2, "Example", 384)
     documents.delete("old")
     with documents.database() as db:
         assert db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0] == 0

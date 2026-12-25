@@ -16,7 +16,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field, SecretStr
 
-from . import providers, documents, notion_pages
+from . import providers, documents, notion_pages, workspaces
 from .documents import database, extract, MAX_BYTES
 from .embeddings import INDEX_LOCK, MODEL, embed
 
@@ -38,7 +38,7 @@ def cipher(provider=None):
     if key or provider != "notion":
         return Fernet(os.environ["PETAL_TOKEN_KEY"].encode())
     # Local single-user fallback. Keep key material out of the DB and the repository.
-    path = documents.DATABASE.with_name(".notion.key")
+    path = documents.DATA_DIR / ".notion.key"
     path.parent.mkdir(parents=True, exist_ok=True)
     if not path.exists():
         with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as file:
@@ -93,7 +93,7 @@ def start(provider: Provider, target: Target, response: Response):
         raise HTTPException(409, "Configure local OAuth credentials and encryption first.")
     state = secrets.token_urlsafe(32)
     with callback_lock:
-        pending[provider] = (state, resource, time.monotonic() + 600, credentials)
+        pending[workspaces.current.get(), provider] = (state, resource, time.monotonic() + 600, credentials)
     response.set_cookie("petal_" + provider, state, httponly=True, samesite="lax",
                         max_age=600, path=f"/api/connect/{provider}/callback")
     return {"url": providers.authorize(provider, state, credentials[0] if credentials else None)}
@@ -109,12 +109,12 @@ def callback(provider: Provider, request: Request, tasks: BackgroundTasks, state
     if not code:
         return RedirectResponse("/?connected=cancelled", status_code=303)
     with callback_lock:
-        item = pending.get(provider)
+        item = pending.get((workspaces.current.get(), provider))
         if (not item or time.monotonic() > item[2] or not state.isascii()
                 or not secrets.compare_digest(item[0], state)
                 or request.cookies.get("petal_" + provider) != state):
             raise HTTPException(403, "Invalid or expired sign-in. Connect again.")
-        del pending[provider]
+        del pending[workspaces.current.get(), provider]
     try:
         with providers.client() as client:
             tokens = providers.exchange(client, provider, code, credentials=item[3])
@@ -185,7 +185,7 @@ def store(row, items, previous):
                        (doc, item.name, len(item.content), len(pages), json.dumps(pages), item.content))
             db.execute("INSERT INTO source_items VALUES(?,?,?,?,?,?,?,?)",
                        (p, row["account"], item.key, doc, item.url, item.revision, item.modified, stamp))
-            documents.insert_chunks(db,
+            db.insert_chunks(
                            ((doc, n, page, passage, vector, MODEL)
                             for n, (page, passage, vector) in enumerate(chunks)))
         db.execute("UPDATE source_items SET synced_at=? WHERE provider=?", (stamp, p))
@@ -241,7 +241,7 @@ def trigger(provider: Provider, tasks: BackgroundTasks):
 @router.delete("/{provider}", status_code=204)
 def disconnect(provider: Provider):
     with callback_lock:
-        pending.pop(provider, None)
+        pending.pop((workspaces.current.get(), provider), None)
     with LOCKS[provider], database() as db:
         purge(db, provider)
         db.execute("DELETE FROM connections WHERE provider=?", (provider,))
@@ -254,19 +254,20 @@ def scheduled():
 
 @asynccontextmanager
 async def lifespan(app):
-    import os
-    dsn = os.getenv("PETAL_DATABASE_URL")
-    if dsn:
-        from .postgres import connect, initialize
-        with connect(dsn) as connection:
-            initialize(connection)
-        documents.POSTGRES_DSN = dsn
+    from . import postgres
+    def initialize():
+        with postgres.connect(postgres.dsn()) as connection:
+            connection.execute("CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public")
+            workspaces.select(connection, create=True)
+            postgres.initialize(connection)
+    workspaces.each(initialize)
     scheduler = BackgroundScheduler(timezone="UTC")
-    scheduler.add_job(scheduled, "interval", minutes=15, max_instances=1, coalesce=True,
+    scheduler.add_job(workspaces.each, args=[scheduled], trigger="interval", minutes=15, max_instances=1, coalesce=True,
                       next_run_time=datetime.now(timezone.utc))
+    from .jobs import process_one
+    scheduler.add_job(workspaces.each, args=[process_one], trigger="interval", seconds=2, max_instances=1, coalesce=True)
     scheduler.start()
     try:
         yield
     finally:
         scheduler.shutdown(wait=True)
-        documents.POSTGRES_DSN = None

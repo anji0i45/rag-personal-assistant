@@ -1,75 +1,34 @@
 import hashlib
 import io
 import json
-import sqlite3
 import unicodedata
-from contextlib import closing, contextmanager
+from contextlib import contextmanager
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, UploadFile
 from pypdf import PdfReader
 
-from .migrations import migrate
+from . import postgres
 from .formats import MAX_TEXT, SUPPORTED, TEXT, csv_text, extra_pages, scan_pdf
 from .embeddings import INDEX_LOCK, MODEL, embed
 
 router = APIRouter(prefix="/api/documents")
-DATABASE = Path(__file__).resolve().parents[2] / "data/uploads/documents.sqlite3"
+DATA_DIR = Path(__file__).resolve().parents[2] / "data/uploads"
 MAX_BYTES = 10 * 1024 * 1024
-POSTGRES_DSN = None
-
-
-def insert_chunks(db, chunks):
-    if isinstance(db, sqlite3.Connection):
-        db.executemany("INSERT INTO chunks VALUES (?, ?, ?, ?, ?, ?)", chunks)
-    else:
-        db.insert_chunks(chunks)
 
 
 def snapshot(db):
-    if isinstance(db, sqlite3.Connection):
-        db.execute("BEGIN")
-    else:
-        db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+    db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
 
 
 @contextmanager
 def database():
-    if POSTGRES_DSN:
-        from .postgres import Postgres, connect
-        with connect(POSTGRES_DSN) as connection:
-            yield Postgres(connection)
-        return
-    DATABASE.parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(DATABASE)) as db, db:
-        db.row_factory = sqlite3.Row
-        db.execute("PRAGMA secure_delete = ON")
-        db.execute("""CREATE TABLE IF NOT EXISTS documents (
-            id TEXT PRIMARY KEY, name TEXT, size INTEGER,
-            page_count INTEGER, pages TEXT, original BLOB
-        )""")
-        db.execute("PRAGMA foreign_keys = ON")
-        db.execute("""CREATE TABLE IF NOT EXISTS chunks (
-            document_id TEXT REFERENCES documents(id) ON DELETE CASCADE,
-            position INTEGER, page INTEGER, passage TEXT,
-            embedding BLOB NOT NULL CHECK(length(embedding) = 1536), model TEXT,
-            PRIMARY KEY(document_id, position)
-        )""")
-        db.execute("""CREATE TABLE IF NOT EXISTS chats (
-            id TEXT PRIMARY KEY, title TEXT NOT NULL, latest INTEGER)""")
-        db.execute("""CREATE TABLE IF NOT EXISTS turns (
-            id INTEGER PRIMARY KEY, chat_id TEXT REFERENCES chats(id) ON DELETE CASCADE,
-            question TEXT NOT NULL, answer TEXT NOT NULL, scope TEXT)""")
-        db.execute("""CREATE TABLE IF NOT EXISTS citations (
-            turn_id INTEGER REFERENCES turns(id) ON DELETE CASCADE,
-            document_id TEXT, position INTEGER,
-            FOREIGN KEY(document_id, position) REFERENCES chunks(document_id, position)
-            ON DELETE SET NULL)""")
-        db.execute("CREATE INDEX IF NOT EXISTS turns_by_chat ON turns(chat_id, id)")
-        db.execute("CREATE INDEX IF NOT EXISTS refs_by_turn ON citations(turn_id)")
-        db.execute("CREATE INDEX IF NOT EXISTS refs_by_chunk ON citations(document_id, position)")
-        migrate(db)
-        yield db
+    with postgres.connect(postgres.dsn()) as connection:
+        from .workspaces import select
+        select(connection)
+        if connection.info.transaction_status:
+            connection.commit()
+        yield postgres.Postgres(connection)
 
 
 def extract(name: str, raw: bytes) -> list[str]:
@@ -121,7 +80,7 @@ def extract(name: str, raw: bytes) -> list[str]:
 
 
 @router.post("", status_code=201)
-def upload(file: UploadFile):
+def upload(file: UploadFile, background: bool = False):
     name = (file.filename or "").replace("\\", "/").split("/")[-1].strip()
     if len(name) > 200 or any(unicodedata.category(c) in {"Cc", "Cf"} for c in name):
         raise HTTPException(400, "Use a shorter filename without control characters.")
@@ -134,7 +93,9 @@ def upload(file: UploadFile):
     with database() as db:
         if db.execute("SELECT 1 FROM documents WHERE id=?", (digest,)).fetchone():
             raise HTTPException(409, "This document is already in your library.")
-    pages = extract(name, raw)
+    if not raw:
+        raise HTTPException(400, "This file is empty.")
+    pages = [] if background else extract(name, raw)
     info = dict(id=digest, provider="upload", name=name, size=len(raw), page_count=len(pages))
     with database() as db:
         result = db.execute(
@@ -146,6 +107,9 @@ def upload(file: UploadFile):
             raise HTTPException(409, "This document is already in your library.")
         db.execute("""INSERT INTO source_items(provider, account, external_id, document_id)
                       VALUES ('upload', '', ?, ?)""", (digest, digest))
+        if background:
+            db.execute("INSERT INTO index_jobs(document_id) VALUES (?)", (digest,))
+            return dict(info, chunk_count=0, state="queued", attempts=0)
     info["chunk_count"] = 0
     try:
         info["chunk_count"] = build_index(digest)
@@ -176,7 +140,7 @@ def build_index(doc_id):
             if not db.execute("SELECT 1 FROM documents WHERE id=?", (doc_id,)).fetchone():
                 raise HTTPException(404, "Document deleted during indexing.")
             db.execute("DELETE FROM chunks WHERE document_id=?", (doc_id,))
-            insert_chunks(db, (
+            db.insert_chunks((
                 (doc_id, i, page, text, vector, MODEL)
                 for i, (page, text, vector) in enumerate(chunks)
             ))
@@ -184,18 +148,30 @@ def build_index(doc_id):
 
 
 @router.post("/{doc_id}/index")
-def index_document(doc_id: str):
+def index_document(doc_id: str, background: bool = False):
+    with database() as db:
+        if not db.execute("SELECT id FROM documents WHERE id=? FOR UPDATE", (doc_id,)).fetchone():
+            raise HTTPException(404, "Document not found.")
+        job = db.execute("SELECT state FROM index_jobs WHERE document_id=? FOR UPDATE", (doc_id,)).fetchone()
+        if job and job[0] != "failed":
+            raise HTTPException(409, "Already indexing this file.")
+        if background or job:
+            db.execute("DELETE FROM index_jobs WHERE document_id=?", (doc_id,))
+            db.execute("INSERT INTO index_jobs(document_id) VALUES (?)", (doc_id,))
+            return dict(chunk_count=0, state="queued", attempts=0, error=None)
     return {"chunk_count": build_index(doc_id)}
 
 
 @router.get("")
 def documents():
     with database() as db:
-        return [dict(row) for row in db.execute(
-            """SELECT id, name, size, page_count,
+        return [{key: value for key, value in row.items()
+                 if value is not None or key not in ("state", "attempts", "error")}
+                for row in db.execute(
+            """SELECT id, name, size, page_count, j.state, j.attempts, j.error,
                       (SELECT provider FROM source_items WHERE document_id=documents.id LIMIT 1) AS provider,
                       (SELECT COUNT(*) FROM chunks WHERE document_id=documents.id AND model=?) AS chunk_count
-               FROM documents ORDER BY rowid DESC""", (MODEL,)
+               FROM documents LEFT JOIN index_jobs j ON j.document_id=documents.id ORDER BY documents.rowid DESC""", (MODEL,)
         )]
 
 

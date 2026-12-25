@@ -8,7 +8,7 @@ from fastapi import HTTPException, UploadFile
 from pypdf import PdfWriter
 
 from app import answers, documents, main
-from app.search import ranked
+from app import search
 
 
 def test_local_request_policy():
@@ -32,7 +32,6 @@ def test_local_request_policy():
 
 
 def test_rejected_uploads(tmp_path, monkeypatch):
-    monkeypatch.setattr(documents, "DATABASE", tmp_path / "test.db")
     for name, raw, status in [
         ("hidden\u202e.txt", b"test", 400),
         ("binary.txt", b"bad\x03", 400),
@@ -57,7 +56,6 @@ def test_rejected_uploads(tmp_path, monkeypatch):
 
 
 def test_duplicate_skips_extraction(tmp_path, monkeypatch):
-    monkeypatch.setattr(documents, "DATABASE", tmp_path / "test.db")
     documents.upload(UploadFile(BytesIO(b"demo"), filename="demo.txt"))
     monkeypatch.setattr(documents, "extract", lambda *_: pytest.fail("Parsed duplicate"))
     with pytest.raises(HTTPException) as caught:
@@ -91,16 +89,12 @@ def test_vector_batches_match_reference():
     rng = np.random.default_rng(96)
     vectors = rng.normal(size=(530, 384)).astype("<f4")
     vectors /= np.linalg.norm(vectors, axis=1, keepdims=True)
-    it = iter(enumerate(row.tobytes() for row in vectors))
-
-    class Cursor:
-        def fetchmany(self, size):
-            from itertools import islice
-            return list(islice(it, size))
-
-    expected = np.argsort(-(vectors @ vectors[512]))[:4]
-    best = sorted(ranked(Cursor(), vectors[512], 4), key=lambda item: -item[1])[:4]
-    assert [i for i, _ in best] == expected.tolist()
+    with documents.database() as db:
+        db.execute("INSERT INTO documents(id) VALUES ('a')")
+        db.insert_chunks(("a", i, 1, "x", v.tobytes(), search.MODEL) for i, v in enumerate(vectors))
+        hits = search.retrieve(db, search.SearchRequest(query="x", retrieval="semantic"),
+                               vectors[512].tobytes(), search.MODEL, search.fuse)
+    assert [h["position"] for h in hits] == np.argsort(-(vectors @ vectors[512]))[:4].tolist()
 
 
 def test_oauth_return_only_allows_top_level_home_navigation():

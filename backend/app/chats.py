@@ -9,7 +9,6 @@ from fastapi.responses import StreamingResponse
 
 from .answers import Question, finish, response_events
 from .documents import database, snapshot
-import sqlite3
 
 router = APIRouter(prefix="/api/chats")
 
@@ -104,12 +103,10 @@ def chat_events(body, stream):
                     break
                 context.append({"question": row["question"][:180], "answer": row["answer"][:280]})
 
-    # Release SQLite before inference. Recheck the chat and sources before saving.
+    # Release the connection before inference. Recheck the chat and sources before saving.
     result = yield from response_events(body, list(reversed(context)), stream, searched)
     with database() as db:
-        if isinstance(db, sqlite3.Connection):
-            db.execute("BEGIN IMMEDIATE")
-        elif body.chat_id is not None:
+        if body.chat_id is not None:
             db.execute("SELECT id FROM chats WHERE id=? FOR UPDATE", (chat_id,))
         if body.chat_id is None:
             db.execute("INSERT INTO chats(id,title) VALUES (?,?)", (chat_id, body.query[:60]))

@@ -34,3 +34,13 @@ CREATE TABLE IF NOT EXISTS connections (
     provider text PRIMARY KEY, account text NOT NULL, resource text NOT NULL,
     secret bytea NOT NULL, status text NOT NULL, checked text, retry_after double precision DEFAULT 0
 );
+
+CREATE TABLE IF NOT EXISTS index_jobs (
+    document_id text PRIMARY KEY REFERENCES documents ON DELETE CASCADE,
+    job_id bigint GENERATED ALWAYS AS IDENTITY UNIQUE,
+    state text NOT NULL DEFAULT 'queued',
+    attempts integer NOT NULL DEFAULT 0,
+    due timestamptz NOT NULL DEFAULT now(),
+    error text
+);
+CREATE INDEX IF NOT EXISTS pending_jobs ON index_jobs(due) WHERE state <> 'failed';

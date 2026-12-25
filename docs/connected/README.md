@@ -44,7 +44,7 @@ Slack requires HTTPS. Configure a trusted local TLS proxy on the same host befor
 
 - A single APScheduler worker polls on startup and every 15 minutes. **Sync now** runs an extra check. Drive and Notion skip unchanged revisions. Slack uses message IDs and text hashes. Updates replace changed documents and embeddings.
 - Petal searches the local snapshot. Permission changes can take until the next sync to take effect. Errors clear that provider's cached documents and schedule a later retry. Rate limits respect numeric Retry-After values. Disconnect clears the local credential and synced documents. Revoke the grant at the provider too.
-- Tokens are encrypted in SQLite. Credentials entered through the Notion form are encrypted alongside the token after authorization. Environment credentials remain supported. File contents and saved answers remain plaintext. Deleting a source clears its citation text but saved answers can still contain private information. Delete affected chats separately.
+- Tokens are encrypted in PostgreSQL. Credentials entered through the Notion form are encrypted alongside the token after authorization. Environment credentials remain supported. File contents and saved answers remain plaintext. Deleting a source clears its citation text but saved answers can still contain private information. Delete affected chats separately.
 - LangGraph uses rule-based routing and can broaden a weak search once. The manual source filter limits both search branches. The cross-encoder reranks up to ten candidates per provider. Model guidance is labeled separately from grounded answers.
 
 ## What was tested

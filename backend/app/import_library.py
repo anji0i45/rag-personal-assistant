@@ -1,5 +1,4 @@
 """One-time import of a current SQLite library into an empty Petal PostgreSQL database."""
-import os
 import sqlite3
 from contextlib import closing
 
@@ -17,6 +16,9 @@ TABLES = {
 
 
 def copy_library(path, dsn):
+    from .workspaces import accounts
+    if accounts():
+        raise ValueError("Import only supports the original single-user library.")
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as src:
         src.execute("BEGIN")
         if src.execute("PRAGMA user_version").fetchone()[0] != len(migrations.STEPS):
@@ -45,4 +47,4 @@ def copy_library(path, dsn):
 
 
 if __name__ == "__main__":
-    print(copy_library(documents.DATABASE, os.environ["PETAL_DATABASE_URL"]))
+    print(copy_library(documents.DATA_DIR / "documents.sqlite3", postgres.dsn()))

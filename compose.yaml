@@ -1,5 +1,36 @@
 name: petal
 services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: petal
+      POSTGRES_DB: petal
+      POSTGRES_PASSWORD_FILE: /credentials/password
+      PETAL_DB_PASSWORD: ${PETAL_DB_PASSWORD:-}
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        if [ ! -s /credentials/password ]; then
+          if [ -n "$$PETAL_DB_PASSWORD" ]; then
+            printf '%s' "$$PETAL_DB_PASSWORD" > /credentials/new
+          else
+            head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > /credentials/new
+          fi
+          test -s /credentials/new
+          chmod 444 /credentials/new
+          mv /credentials/new /credentials/password
+        fi
+        exec docker-entrypoint.sh postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - credentials:/credentials
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "petal", "-d", "petal"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+    restart: unless-stopped
   ollama:
     image: ollama/ollama:latest
     environment:
@@ -17,6 +48,14 @@ services:
     build: ./backend
     platform: linux/amd64
     environment:
+      PETAL_WORKSPACES: ${PETAL_WORKSPACES:-}
+      PETAL_HNSW: ${PETAL_HNSW:-0}
+      PETAL_SLACK_SIGNING_SECRET: ${PETAL_SLACK_SIGNING_SECRET:-}
+      PETAL_NOTION_WEBHOOK_TOKEN: ${PETAL_NOTION_WEBHOOK_TOKEN:-}
+      PETAL_DRIVE_CHANNEL_TOKEN: ${PETAL_DRIVE_CHANNEL_TOKEN:-}
+      PETAL_DRIVE_CHANNEL_ID: ${PETAL_DRIVE_CHANNEL_ID:-}
+      PETAL_DATABASE_URL: postgresql://petal@postgres/petal
+      PETAL_DB_PASSWORD_FILE: /credentials/password
       PETAL_OLLAMA_URL: http://ollama:11434
       PETAL_TOKEN_KEY: ${PETAL_TOKEN_KEY:-}
       PETAL_DRIVE_ID: ${PETAL_DRIVE_ID:-}
@@ -29,9 +68,12 @@ services:
       PETAL_NOTION_SECRET: ${PETAL_NOTION_SECRET:-}
       PETAL_NOTION_REDIRECT: ${PETAL_NOTION_REDIRECT:-}
     depends_on:
+      postgres:
+        condition: service_healthy
       ollama:
         condition: service_healthy
     volumes:
+      - credentials:/credentials:ro
       - library:/opt/petal/data/uploads
       - embeddings:/opt/petal/data/minilm
     healthcheck:
@@ -58,6 +100,8 @@ services:
     restart: unless-stopped
 
 volumes:
+  pgdata:
+  credentials:
   library:
   embeddings:
   ollama-models:

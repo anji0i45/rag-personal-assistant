@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './style.css'
 
-type DocumentInfo = { provider?: string; id: string; name: string; size: number; page_count: number; chunk_count: number }
+type DocumentInfo = { state?: string; attempts?: number; error?: string; provider?: string; id: string; name: string; size: number; page_count: number; chunk_count: number }
 type Page = { page: number; text: string }
 
 async function send(path: string, options?: RequestInit) {
@@ -54,9 +54,30 @@ function Workspace() {
   }
   useEffect(refresh, [])
 
+  useEffect(() => {
+    if (busy || !docs.some(doc => doc.state && doc.state !== 'failed')) return
+    const controller = new AbortController()
+    let timer: number
+    async function poll() {
+      try {
+        const updated = await request<DocumentInfo[]>('', {signal: controller.signal})
+        if (!controller.signal.aborted) {
+          setDocs(updated)
+          setOnline(true)
+        }
+      } catch {
+        if (controller.signal.aborted) return
+        setOnline(false)
+        timer = window.setTimeout(poll, 5000)
+      }
+    }
+    timer = window.setTimeout(poll, 2000)
+    return () => { controller.abort(); window.clearTimeout(timer) }
+  }, [docs, busy])
+
   function upload(files: File[]) {
     if (!files.length) return
-    void run('Extracting text and creating local embeddings…', async () => {
+    void run('Uploading files…', async () => {
       const failures: string[] = []
       for (const file of files) {
         if ((!file.name.includes('.') || !extensions.includes(file.name.split('.').pop()!.toLowerCase())) || file.size > 10 * 1024 * 1024) {
@@ -66,9 +87,8 @@ function Workspace() {
         const body = new FormData()
         body.append('file', file)
         try {
-          const saved = await request<DocumentInfo>('', { method: 'POST', body })
+          const saved = await request<DocumentInfo>('?background=true', { method: 'POST', body })
           setDocs(list => [saved, ...list])
-          if (!saved.chunk_count) failures.push(file.name + ': Saved without embeddings. Retry with Index document.')
         } catch (e) {
           failures.push(file.name + ': ' + (e instanceof Error ? e.message : 'Upload failed'))
         }
@@ -110,20 +130,27 @@ function Workspace() {
           <div className="min-w-0 flex-1 basis-48">
             <h3 className="font-medium wrap-anywhere">{doc.name}</h3>
             {doc.provider && doc.provider !== 'upload' && <small>Synced from {doc.provider}. Disconnect to stop syncing.</small>}
-            <p className="text-sm text-stone-500">{locationLabel(doc.name, doc.page_count, true)} · {Math.ceil(doc.size / 1024)} KB</p>
+            <p className="text-sm text-stone-500">{doc.page_count ? locationLabel(doc.name, doc.page_count, true) : 'Uploaded'} · {Math.ceil(doc.size / 1024)} KB</p>
           </div>
-          {doc.chunk_count > 0 ? (
+          {doc.state && doc.state !== 'failed' ? (
+            <span role="status" className="rounded-xl bg-pink-50 px-3 py-2 text-sm text-pink-900">
+              {!online ? 'Reconnecting...' : doc.state === 'queued' ? 'Queued' :
+                doc.state === 'retry' ? 'Retry scheduled' : 'Processing'} {doc.attempts ? '(' + doc.attempts + '/3)' : ''}
+            </span>
+          ) : doc.chunk_count > 0 ? (
             <span className="rounded-full bg-teal-50 px-3 py-1 text-sm text-teal-900">
               {doc.chunk_count} {doc.chunk_count === 1 ? 'chunk' : 'chunks'} indexed
             </span>
           ) : (
+            <>
+            {doc.error && <span role="alert" className="text-sm text-red-800">{doc.error}</span>}
             <button disabled={!!busy} className="rounded-lg bg-teal-900 px-3 py-2 text-white"
-              onClick={() => run('Creating local embeddings…', async () => {
-                const result = await request<{chunk_count: number}>('/' + doc.id + '/index', {method: 'POST'})
+              onClick={() => run('Queuing file…', async () => {
+                const result = await request<{chunk_count: number}>('/' + doc.id + '/index?background=true', {method: 'POST'})
                 setDocs(list => list.map(item => item.id === doc.id ? {...item, ...result} : item))
-              })}>Index document</button>
+              })}>{doc.state === 'failed' ? 'Retry' : 'Index document'}</button></>
           )}
-          <button disabled={!!busy} aria-expanded={preview?.id === doc.id} className="text-teal-900 underline underline-offset-4" onClick={() => {
+          <button disabled={!!busy || !doc.page_count} aria-expanded={preview?.id === doc.id} className="text-teal-900 underline underline-offset-4" onClick={() => {
             if (preview?.id === doc.id) setPreview(undefined)
             else void run('Loading text…', async () => setPreview({id: doc.id, pages: await request<Page[]>('/' + doc.id)}))
           }}>{preview?.id === doc.id ? 'Close' : 'View text'}</button>

@@ -1,4 +1,5 @@
 """PostgreSQL storage for Petal's existing document and chat operations."""
+import os
 from pathlib import Path
 
 import numpy as np
@@ -6,7 +7,7 @@ import psycopg
 
 
 class Row(dict):
-    """Support both column names and positional reads used by SQLite callers."""
+    """Support both column names and positional reads used by application queries."""
     def __getitem__(self, key):
         if isinstance(key, int):
             return tuple(self.values())[key]
@@ -43,12 +44,27 @@ class Postgres:
             )
 
 
+def dsn():
+    url = os.getenv("PETAL_DATABASE_URL")
+    if not url:
+        raise RuntimeError("Set PETAL_DATABASE_URL to a PostgreSQL database with pgvector.")
+    return url
+
+
 def connect(dsn):
-    return psycopg.connect(dsn, row_factory=rows, connect_timeout=5)
+    options = {}
+    password_file = os.getenv("PETAL_DB_PASSWORD_FILE")
+    if password_file:
+        options["password"] = Path(password_file).read_text().strip()
+    return psycopg.connect(dsn, row_factory=rows, connect_timeout=5, **options)
 
 
 def initialize(connection):
     connection.execute(Path(__file__).with_suffix(".sql").read_text(encoding="utf-8"))
+
+    if os.getenv("PETAL_HNSW") == "1":
+        connection.execute("""CREATE INDEX IF NOT EXISTS chunks_hnsw ON chunks
+                              USING hnsw (embedding vector_cosine_ops)""")
 
 
 def retrieve(db, request, query, model, fuse):
@@ -65,9 +81,12 @@ def retrieve(db, request, query, model, fuse):
     where = " AND ".join(filters)
     encoded = vector(query)
     count = request.top_k if request.retrieval == "semantic" else 10
+    # Filtered searches stay exact so restrictive scopes cannot starve results.
+    approximate = not (request.provider or request.document_id) and os.getenv("PETAL_HNSW") == "1"
+    ordering = "c.embedding <=> ?::vector" if approximate else "(c.embedding <=> ?::vector) + 0, c.rowid"
     order = [row[0] for row in db.execute(
         f"""SELECT c.rowid FROM chunks c WHERE {where}
-            ORDER BY c.embedding <=> ?::vector, c.rowid LIMIT ?""", [*args, encoded, count])]
+            ORDER BY {ordering} LIMIT ?""", [*args, encoded, count])]
     terms = list(dict.fromkeys(re.findall(r"[^\W_]+", request.query.lower())))
     if request.retrieval != "semantic" and terms:
         keywords = [row[0] for row in db.execute(

@@ -7,7 +7,6 @@ from app.main import app
 
 
 def test_chat_memory(tmp_path, monkeypatch):
-    monkeypatch.setattr(documents, "DATABASE", tmp_path / "library.db")
     contexts = []
 
     def generate(question, passages, history):

@@ -1,39 +1,10 @@
 import os
-from uuid import uuid4
+import sqlite3
+from contextlib import closing
+from app.migrations import migrate
 
 import pytest
 from app import documents, search
-
-
-@pytest.fixture
-def pg(monkeypatch):
-    dsn = os.getenv("PETAL_TEST_DSN")
-    if not dsn:
-        pytest.skip("Set PETAL_TEST_DSN for pgvector tests")
-    from app import postgres
-    schema = "test_" + uuid4().hex
-    original = postgres.connect
-    with original(dsn) as conn:
-        conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
-        conn.execute(f"CREATE SCHEMA {schema}")
-
-    def isolated(url):
-        conn = original(url)
-        # PGlite reuses a single session across client connections.
-        conn.prepare_threshold = None
-        conn.execute(f"SET search_path TO {schema}, public")
-        conn.commit()
-        return conn
-
-    try:
-        monkeypatch.setattr(postgres, "connect", isolated)
-        with isolated(dsn) as conn:
-            postgres.initialize(conn)
-        monkeypatch.setattr(documents, "POSTGRES_DSN", dsn)
-        yield
-    finally:
-        with original(dsn) as conn:
-            conn.execute(f"DROP SCHEMA {schema} CASCADE")
 
 
 def test_retrieval(pg):
@@ -61,17 +32,42 @@ def test_handbook(pg):
 def test_import(pg, tmp_path, monkeypatch):
     from app import chats, import_library
     path = tmp_path / "library.db"
-    with monkeypatch.context() as patch:
-        patch.setattr(documents, "POSTGRES_DSN", None)
-        patch.setattr(documents, "DATABASE", path)
-        with documents.database() as db:
-            db.execute("INSERT INTO documents(id,name) VALUES ('a','demo.pdf')")
-            db.execute("INSERT INTO chunks VALUES ('a',0,7,'sample',?,?)",
-                       (bytes(1536), search.MODEL))
-            db.execute("INSERT INTO chats VALUES ('x','saved',5)")
-            db.execute("INSERT INTO turns VALUES (5,'x','q','a',NULL,'')")
-            db.execute("INSERT INTO citations VALUES (5,'a',0)")
-    dsn = documents.POSTGRES_DSN
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(path)) as db, db:
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA secure_delete = ON")
+        db.execute("""CREATE TABLE IF NOT EXISTS documents (
+            id TEXT PRIMARY KEY, name TEXT, size INTEGER,
+            page_count INTEGER, pages TEXT, original BLOB
+        )""")
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("""CREATE TABLE IF NOT EXISTS chunks (
+            document_id TEXT REFERENCES documents(id) ON DELETE CASCADE,
+            position INTEGER, page INTEGER, passage TEXT,
+            embedding BLOB NOT NULL CHECK(length(embedding) = 1536), model TEXT,
+            PRIMARY KEY(document_id, position)
+        )""")
+        db.execute("""CREATE TABLE IF NOT EXISTS chats (
+            id TEXT PRIMARY KEY, title TEXT NOT NULL, latest INTEGER)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS turns (
+            id INTEGER PRIMARY KEY, chat_id TEXT REFERENCES chats(id) ON DELETE CASCADE,
+            question TEXT NOT NULL, answer TEXT NOT NULL, scope TEXT)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS citations (
+            turn_id INTEGER REFERENCES turns(id) ON DELETE CASCADE,
+            document_id TEXT, position INTEGER,
+            FOREIGN KEY(document_id, position) REFERENCES chunks(document_id, position)
+            ON DELETE SET NULL)""")
+        db.execute("CREATE INDEX IF NOT EXISTS turns_by_chat ON turns(chat_id, id)")
+        db.execute("CREATE INDEX IF NOT EXISTS refs_by_turn ON citations(turn_id)")
+        db.execute("CREATE INDEX IF NOT EXISTS refs_by_chunk ON citations(document_id, position)")
+        migrate(db)
+        db.execute("INSERT INTO documents(id,name) VALUES ('a','demo.pdf')")
+        db.execute("INSERT INTO chunks VALUES ('a',0,7,'sample',?,?)",
+                   (bytes(1536), search.MODEL))
+        db.execute("INSERT INTO chats VALUES ('x','saved',5)")
+        db.execute("INSERT INTO turns VALUES (5,'x','q','a',NULL,'')")
+        db.execute("INSERT INTO citations VALUES (5,'a',0)")
+    dsn = os.environ["PETAL_TEST_DSN"]
     assert import_library.copy_library(path, dsn)["chunks"] == 1
     with pytest.raises(ValueError, match="empty"):
         import_library.copy_library(path, dsn)

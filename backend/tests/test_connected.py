@@ -15,7 +15,6 @@ from workspace_fixture import Workspace
 @pytest.fixture
 def workspace(tmp_path, monkeypatch):
     world = Workspace()
-    monkeypatch.setattr(documents, "DATABASE", tmp_path / "test.db")
     monkeypatch.setattr(providers, "client", world.client)
     monkeypatch.setenv("PETAL_TOKEN_KEY", Fernet.generate_key().decode())
     for p in providers.AUTH:

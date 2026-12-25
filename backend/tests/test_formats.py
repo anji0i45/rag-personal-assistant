@@ -16,7 +16,6 @@ def saved(obj):
 
 
 def test_new_formats(tmp_path, monkeypatch):
-    monkeypatch.setattr(documents, "DATABASE", tmp_path / "test.db")
     word = Document()
     word.add_paragraph("Project Petal")
     word.add_table(rows=1, cols=1).cell(0, 0).text = "Orchid"

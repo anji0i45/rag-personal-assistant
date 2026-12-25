@@ -8,7 +8,6 @@ from app.main import app
 
 
 def test_stream_validates_before_saving(tmp_path, monkeypatch):
-    monkeypatch.setattr(documents, "DATABASE", tmp_path / "test.db")
 
     def mock_model(*args):
         yield {"draft": "Bad draft"}
@@ -33,7 +32,6 @@ def test_stream_validates_before_saving(tmp_path, monkeypatch):
 def test_truncated_stream_keeps_question_and_cited_excerpts(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    monkeypatch.setattr(documents, "DATABASE", tmp_path / "partial.db")
     client = TestClient(app, base_url="http://127.0.0.1:8000")
     client.post("/api/documents", files={"file": ("notes.txt", b"A real passage about latency.")})
 

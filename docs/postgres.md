@@ -1,39 +1,21 @@
-# Try PostgreSQL with Petal
+# PostgreSQL storage
 
-SQLite remains the default. This optional setup uses PostgreSQL 17, exact cosine search with pgvector and PostgreSQL keyword ranking. It keeps the same local models and UI.
+Both Compose files start PostgreSQL 17 with pgvector. The database port stays inside Docker. Keep the pgdata and credentials volumes together. The first launch generates a random password. If upgrading the earlier optional PostgreSQL setup, keep the original PETAL_DB_PASSWORD in .env for the first start.
 
-Run these steps from the repository root with Docker Compose. Add PETAL_DB_PASSWORD to the ignored .env file using a long random password made of letters and numbers. Keep the original PETAL_TOKEN_KEY if you have connected accounts.
+## Upgrade from SQLite
 
-## Start a fresh database
+Stop the old app and back up its library volume and connector keys. Use the same Compose project and library volume. Before adding new files, run these commands from the source checkout.
 
-```sh
-docker compose -f compose.yaml -f compose.postgres.yaml up -d --build
-```
-
-Open http://127.0.0.1:8080. The database stays in the pgdata volume and has no published port.
-
-## Copy an existing Docker library instead
-
-Stop the old app and back up the library volume first. Use the same Compose project and original library volume. Run these commands before starting the PostgreSQL app for the first time.
-
-```sh
+~~~sh
 docker compose stop
-docker compose -f compose.yaml -f compose.postgres.yaml build api
-docker compose -f compose.yaml -f compose.postgres.yaml up -d --wait postgres
-docker compose -f compose.yaml -f compose.postgres.yaml run --rm --no-deps api python -m app.import_library
-```
+docker compose build api
+docker compose up -d --wait postgres
+docker compose run --rm --no-deps api python -m app.import_library
+docker compose up -d --build
+~~~
 
-Check the printed counts before starting the app with the command above. The importer reads SQLite without changing it, checks row counts and rolls back on error. It requires an empty target. Check a saved chat and its citations after startup.
+For the published images, replace the build step with `docker compose pull` and omit --build. Use an image containing this upgrade.
 
-To switch back, stop the combined stack and run the original configuration.
+The importer reads the old documents.sqlite3 file without modifying it. It checks row counts and rolls back if the target contains data or the copy fails. Check the reported counts, open a saved chat and verify a citation. Keep the library volume for the local Notion key. New edits only go to PostgreSQL.
 
-```sh
-docker compose -f compose.yaml -f compose.postgres.yaml down
-docker compose up -d
-```
-
-The two databases do not sync. Later PostgreSQL edits stay in pgdata. Avoid deleting volumes.
-
-## Verify
-
-From backend, set PETAL_TEST_DSN to a disposable PostgreSQL database with pgvector available. Set PETAL_COMPARE=1 for the optional handbook replay. Run `python -m pytest tests/test_postgres.py -q -s` with the local embedding and reranking models installed.
+For native development set PETAL_DATABASE_URL to a PostgreSQL connection URL. To import the old data/uploads library run `python -m app.import_library` from backend before starting the API. Tests and benchmarks require PETAL_TEST_DSN pointing to a disposable pgvector database. Set PETAL_COMPARE=1 to include the handbook benchmark.

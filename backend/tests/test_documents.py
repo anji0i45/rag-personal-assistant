@@ -28,7 +28,6 @@ def sample_pdf():
 
 
 def test_library(tmp_path, monkeypatch):
-    monkeypatch.setattr(documents, "DATABASE", tmp_path / "test.db")
     url = "/api/documents"
 
     async def exercise():

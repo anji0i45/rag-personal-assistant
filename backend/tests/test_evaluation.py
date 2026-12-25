@@ -3,10 +3,10 @@ from evaluate import evaluate, summary
 
 
 def test_isolated_retrieval(monkeypatch, tmp_path):
-    private = tmp_path / "private.db"
-    monkeypatch.setattr(documents, "DATABASE", private)
+
     rows = evaluate(retrieval_only=True)
-    assert documents.DATABASE == private and not private.exists()
+    with documents.database() as db:
+        assert not db.execute("SELECT 1 FROM documents").fetchone()
     assert summary(rows)["top4"] == 10
     assert all("answer" not in row for row in rows)
 

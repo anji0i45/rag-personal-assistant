@@ -11,7 +11,6 @@ from app.main import app
 def test_notion_shared_pages(tmp_path, monkeypatch):
     for key in ("PETAL_NOTION_ID", "PETAL_NOTION_SECRET", "PETAL_TOKEN_KEY", "PETAL_NOTION_REDIRECT"):
         monkeypatch.delenv(key, raising=False)
-    monkeypatch.setattr(documents, "DATABASE", tmp_path / "local.db")
     first, second, nested = "1"*32, "2"*32, "3"*32
     fetched = []
     removed = False
@@ -59,7 +58,8 @@ def test_notion_shared_pages(tmp_path, monkeypatch):
     assert callback.status_code == 303
     data = client.get("/api/connect").json()[-1]
     assert data["count"] == 2 and len(data["pages"]) == 2
-    assert b"private-example" not in documents.DATABASE.read_bytes()
+    with documents.database() as db:
+        assert b"private-example" not in db.execute("SELECT secret FROM connections").fetchone()[0]
     hit = client.post("/api/search", json={"query": "jitter", "provider": "notion"}).json()[0]
     assert hit["original_url"].endswith(first) and "Jitter" in hit["passage"]
     assert len(fetched) == 3
@@ -72,7 +72,6 @@ def test_notion_shared_pages(tmp_path, monkeypatch):
 
 
 def test_unconnected_notion_request(tmp_path, monkeypatch):
-    monkeypatch.setattr(documents, "DATABASE", tmp_path / "library.db")
     client = TestClient(app, base_url="http://localhost:8080")
     client.post("/api/documents", files={"file": ("sample.txt", b"An unrelated local file")})
     result = client.post("/api/chats", json={"query": "Check in Notion what information I have about jitter",
